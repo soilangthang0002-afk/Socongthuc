@@ -58,6 +58,7 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
+          cacheId: 'so-cong-thuc-v2',
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
           globIgnores: ['404.html'],
           navigateFallback: 'index.html',
@@ -66,7 +67,9 @@ export default defineConfig(() => {
           runtimeCaching: [
             {
               urlPattern: ({ url }) =>
-                url.pathname.startsWith('/api/') || url.pathname.includes('/api/'),
+                url.pathname.startsWith('/api/') ||
+                url.pathname.includes('/api/') ||
+                url.hostname.endsWith('.workers.dev'),
               handler: 'NetworkOnly',
             },
             {

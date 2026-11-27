@@ -20,6 +20,11 @@ import { recipeService } from '../recipeService';
 import { expandUnicodeFractions } from '../scaling/fractionUtils';
 import { parseSingleQuantityToken } from '../scaling/quantityParser';
 import { lookupUnit } from '../scaling/unitRegistry';
+import {
+  importRecipeUrlFromWorker,
+  WorkerImportApiError,
+  WorkerImportApiResponse,
+} from './workerRecipeClient';
 
 const MAX_URL_LENGTH = 2048;
 
@@ -65,211 +70,14 @@ export function validateUrlClient(rawInput: string): UrlValidationClientResult {
   return { valid: true, normalizedUrl: parsed.toString() };
 }
 
-export interface FetchUrlApiResponse {
-  success: boolean;
-  data?: WebpageExtractionResult;
-  error?: {
-    code: string;
-    message: string;
-  };
-}
+export type FetchUrlApiResponse = WorkerImportApiResponse;
+export type FetchUrlApiError = WorkerImportApiError;
 
 export async function fetchWebpageForImport(
   url: string,
   signal?: AbortSignal
 ): Promise<FetchUrlApiResponse> {
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    return {
-      success: false,
-      error: {
-        code: 'offline',
-        message: 'Thiết bị đang ngoại tuyến. Không thể tải nội dung từ URL.',
-      },
-    };
-  }
-
-  const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), 25_000);
-  const onAbort = () => controller.abort();
-  signal?.addEventListener('abort', onAbort, { once: true });
-
-  try {
-    const res = await fetch('/api/import/fetch-url', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify({ url }),
-      signal: controller.signal,
-    });
-
-    const contentType = (res.headers.get('content-type') || '').toLowerCase();
-    const rawText = await res.text().catch(() => '');
-    const trimmed = rawText.trim();
-
-    if (!trimmed) {
-      return {
-        success: false,
-        error: {
-          code: res.status === 504 ? 'timeout' : res.status >= 500 ? 'server_error' : 'empty_response',
-          message:
-            res.status === 504
-              ? 'Máy chủ xử lý URL quá thời gian phản hồi (HTTP 504). Vui lòng thử lại.'
-              : res.status >= 500
-                ? `Máy chủ gặp sự cố nội bộ (HTTP ${res.status}) khi tải trang web. Vui lòng thử lại.`
-                : 'Máy chủ trả về phản hồi rỗng, không thể trích xuất.',
-        },
-      };
-    }
-
-    const isLikelyJson =
-      contentType.includes('application/json') ||
-      contentType.includes('+json') ||
-      trimmed.startsWith('{') ||
-      trimmed.startsWith('[');
-
-    if (!isLikelyJson) {
-      const safeSnippet = rawText
-        .replace(/<[^>]+>/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim()
-        .slice(0, 180);
-      if (typeof console !== 'undefined' && console.warn) {
-        console.warn(
-          `[importService] Non-JSON response from /api/import/fetch-url (HTTP ${res.status}, ${contentType || 'no-ct'}): ${safeSnippet}`
-        );
-      }
-      return {
-        success: false,
-        error: {
-          code: res.status === 504 ? 'timeout' : res.status >= 500 ? 'server_error' : 'invalid_response',
-          message:
-            res.status === 504
-              ? 'Máy chủ quá thời gian phản hồi khi tải trang web (HTTP 504). Vui lòng thử lại.'
-              : res.status >= 500
-                ? `Máy chủ backend gặp sự cố (HTTP ${res.status}). Vui lòng thử lại hoặc chuyển sang mục Nhập từ văn bản.`
-                : res.status === 404 ||
-                    res.status === 405 ||
-                    res.status === 501 ||
-                    trimmed.startsWith('<!') ||
-                    trimmed.startsWith('<html')
-                  ? 'Chức năng tải URL tự động cần máy chủ backend (không khả dụng trên bản tĩnh như GitHub Pages). Hãy sao chép nội dung công thức và dán vào tab "Từ văn bản".'
-                  : 'Máy chủ trả về phản hồi không đúng định dạng dữ liệu mong đợi (không phải JSON). Vui lòng thử lại.',
-        },
-      };
-    }
-
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(trimmed);
-    } catch {
-      const safeSnippet = trimmed.slice(0, 180);
-      if (typeof console !== 'undefined' && console.warn) {
-        console.warn(
-          `[importService] Malformed JSON from /api/import/fetch-url (HTTP ${res.status}): ${safeSnippet}`
-        );
-      }
-      return {
-        success: false,
-        error: {
-          code: res.status === 504 ? 'timeout' : res.status >= 500 ? 'server_error' : 'invalid_response',
-          message:
-            res.status >= 500
-              ? `Máy chủ gặp sự cố nội bộ (HTTP ${res.status}). Vui lòng thử lại hoặc dán nội dung thủ công.`
-              : 'Dữ liệu JSON trả về từ máy chủ bị lỗi cấu trúc. Vui lòng thử lại.',
-        },
-      };
-    }
-
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      return {
-        success: false,
-        error: {
-          code: 'invalid_response',
-          message: 'Cấu trúc dữ liệu trả về từ máy chủ không hợp lệ.',
-        },
-      };
-    }
-
-    const record = parsed as FetchUrlApiResponse & {
-      errorCode?: string;
-      message?: string;
-      errors?: Array<{ code?: string; errorCode?: string; message?: string }>;
-    };
-
-    if (!res.ok || record.success === false) {
-      const errObj =
-        record.error ||
-        (Array.isArray(record.errors) && record.errors[0]
-          ? {
-              code: record.errors[0].code || record.errors[0].errorCode || 'fetch_failed',
-              message:
-                record.errors[0].message ||
-                record.message ||
-                `Không thể tải trang web (HTTP ${res.status}).`,
-            }
-          : record.message || record.errorCode
-            ? {
-                code: record.errorCode || 'fetch_failed',
-                message:
-                  record.message || `Không thể tải trang web (HTTP ${res.status}).`,
-              }
-            : undefined);
-
-      return {
-        success: false,
-        error: errObj || {
-          code: res.status === 504 ? 'timeout' : res.status >= 500 ? 'server_error' : 'fetch_failed',
-          message: `Không thể tải trang web từ URL này (mã phản hồi ${res.status}).`,
-        },
-      };
-    }
-
-    if (record.success !== true || !record.data) {
-      return {
-        success: false,
-        error: {
-          code: 'invalid_response',
-          message: 'Dữ liệu trích xuất từ trang web không đầy đủ.',
-        },
-      };
-    }
-
-    return {
-      success: true,
-      data: record.data,
-    };
-  } catch (err) {
-    if (signal?.aborted) {
-      return {
-        success: false,
-        error: {
-          code: 'cancelled',
-          message: 'Đã hủy tải trang web.',
-        },
-      };
-    }
-    if (err instanceof DOMException && err.name === 'AbortError') {
-      return {
-        success: false,
-        error: {
-          code: 'timeout',
-          message: 'Quá thời gian chờ khi tải trang web.',
-        },
-      };
-    }
-    return {
-      success: false,
-      error: {
-        code: 'network_error',
-        message: 'Không thể kết nối tới máy chủ để tải trang web.',
-      },
-    };
-  } finally {
-    window.clearTimeout(timeout);
-    signal?.removeEventListener('abort', onAbort);
-  }
+  return importRecipeUrlFromWorker(url, signal);
 }
 
 export async function downloadVerifiedImageBlob(
@@ -295,7 +103,9 @@ export async function downloadVerifiedImageBlob(
 
     if (!res.ok) {
       if (res.status === 404 || res.status === 405 || res.status === 501) {
-        throw new Error('Tải ảnh qua URL không khả dụng khi chạy bản tĩnh (không có máy chủ backend).');
+        throw new Error(
+          'Tải trực tiếp tệp ảnh từ URL ngoài chưa khả dụng trên phiên bản web tĩnh. Bạn vẫn có thể lưu công thức và thêm ảnh từ thiết bị.'
+        );
       }
       const json = (await res.json().catch(() => null)) as
         | { error?: { message?: string } }
@@ -305,7 +115,9 @@ export async function downloadVerifiedImageBlob(
 
     const contentType = (res.headers.get('Content-Type') || '').toLowerCase();
     if (contentType.includes('text/html')) {
-      throw new Error('Máy chủ trả về trang HTML thay vì dữ liệu ảnh.');
+      throw new Error(
+        'Tải trực tiếp tệp ảnh từ URL ngoài chưa khả dụng trên phiên bản web tĩnh. Bạn vẫn có thể thêm ảnh trực tiếp từ thiết bị.'
+      );
     }
 
     const blob = await res.blob();

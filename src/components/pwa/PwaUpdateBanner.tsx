@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { CheckCircle2, RefreshCw, X } from 'lucide-react';
 
@@ -6,11 +7,42 @@ interface PwaUpdateBannerProps {
 }
 
 export function PwaUpdateBanner({ hasUnsavedDrafts = false }: PwaUpdateBannerProps) {
+  const swRegistrationRef = useRef<ServiceWorkerRegistration | undefined>(undefined);
+  const lastUpdateCheckRef = useRef<number>(0);
+
   const {
     offlineReady: [offlineReady, setOfflineReady],
     needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker,
-  } = useRegisterSW();
+  } = useRegisterSW({
+    onRegisteredSW(_swUrl, registration) {
+      swRegistrationRef.current = registration;
+      if (registration && typeof navigator !== 'undefined' && navigator.onLine !== false) {
+        lastUpdateCheckRef.current = Date.now();
+        void registration.update().catch(() => {});
+      }
+    },
+  });
+
+  useEffect(() => {
+    const checkForUpdate = () => {
+      const reg = swRegistrationRef.current;
+      if (!reg) return;
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+      const now = Date.now();
+      if (now - lastUpdateCheckRef.current < 60_000) return;
+      lastUpdateCheckRef.current = now;
+      void reg.update().catch(() => {});
+    };
+
+    window.addEventListener('pageshow', checkForUpdate);
+    document.addEventListener('visibilitychange', checkForUpdate);
+    return () => {
+      window.removeEventListener('pageshow', checkForUpdate);
+      document.removeEventListener('visibilitychange', checkForUpdate);
+    };
+  }, []);
 
   if (!needRefresh && !offlineReady) {
     return null;

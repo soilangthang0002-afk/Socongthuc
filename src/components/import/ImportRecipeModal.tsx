@@ -62,13 +62,13 @@ interface DownloadedPreviewImage {
 const STATUS_MESSAGES: Record<ImportPipelineStatus, string> = {
   idle: '',
   validating_url: 'Đang kiểm tra đường dẫn URL...',
-  fetching_webpage: 'Đang tải nội dung trang web qua máy chủ...',
-  extracting_content: 'Đang bóc tách dữ liệu công thức và hình ảnh từ trang web...',
-  processing_with_gemini: 'Đang dùng trợ lý AI phân tích, cấu trúc và dịch công thức...',
+  fetching_webpage: 'Đang lấy nội dung từ website...',
+  extracting_content: 'Đã lấy nội dung thành công. Đang chuẩn hóa công thức...',
+  processing_with_gemini: 'Đang xử lý bằng AI...',
   validating_recipe: 'Đang kiểm tra tính hợp lệ và độ tin cậy của dữ liệu...',
   multiple_recipes: 'Trang này có nhiều công thức. Hãy chọn công thức bạn muốn nhập.',
-  ready_for_review: 'Đã trích xuất xong! Hãy kiểm tra trước khi chuyển vào biểu mẫu.',
-  failed: 'Không thể hoàn tất nhập công thức tự động.',
+  ready_for_review: 'Đã trích xuất xong! Đang chờ bạn kiểm tra và xác nhận trước khi lưu.',
+  failed: 'Nhập thất bại.',
   cancelled: 'Đã hủy quá trình nhập theo yêu cầu của bạn.',
 };
 
@@ -117,6 +117,7 @@ export function ImportRecipeModal({
   const [status, setStatus] = useState<ImportPipelineStatus>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
+  const [failureSource, setFailureSource] = useState<'worker' | 'ai' | 'validation' | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [confirmClosePrompt, setConfirmClosePrompt] = useState(false);
 
@@ -181,6 +182,7 @@ export function ImportRecipeModal({
     setStatus('idle');
     setErrorMessage(null);
     setErrorCode(null);
+    setFailureSource(null);
     setWarnings([]);
     setConfirmClosePrompt(false);
     setImportDraftId(generateId('draft_ai_review'));
@@ -264,6 +266,7 @@ export function ImportRecipeModal({
     setStatus('cancelled');
     setErrorMessage(STATUS_MESSAGES.cancelled);
     setErrorCode('cancelled');
+    setFailureSource(null);
   };
 
   const handleClearUrlInput = () => {
@@ -273,6 +276,7 @@ export function ImportRecipeModal({
       setStatus('idle');
       setErrorMessage(null);
       setErrorCode(null);
+      setFailureSource(null);
     }
     requestAnimationFrame(() => {
       urlInputRef.current?.focus();
@@ -299,6 +303,7 @@ export function ImportRecipeModal({
     setWarnings([]);
     setErrorMessage(null);
     setErrorCode(null);
+    setFailureSource(null);
     setUrlInput('');
     setStatus('idle');
     setImportDraftId(generateId('draft_ai_review'));
@@ -353,11 +358,12 @@ export function ImportRecipeModal({
     if (!aiRes.success || !aiRes.result) {
       const firstErr = aiRes.errors[0];
       setStatus('failed');
+      setFailureSource('ai');
       setErrorCode(aiRes.errorCode || firstErr?.errorCode || firstErr?.code || 'ai_failed');
       setErrorMessage(
         aiRes.message ||
           firstErr?.message ||
-          'Không thể phân tích công thức bằng dịch vụ AI.'
+          'Không thể phân tích công thức bằng nhà cung cấp AI.'
       );
       return;
     }
@@ -377,10 +383,11 @@ export function ImportRecipeModal({
 
     if (aiRes.result.status === 'no_recipe' || !aiRes.result.recipe) {
       setStatus('failed');
+      setFailureSource('ai');
       setErrorCode('RECIPE_CONTENT_NOT_FOUND');
       setErrorMessage(
         params.sourceType === 'url'
-          ? 'Không tìm thấy công thức nấu ăn rõ ràng (thiếu nguyên liệu hoặc các bước thực hiện) từ trang web này. Bạn có thể chuyển sang dán văn bản thủ công hoặc tự nhập trong biểu mẫu.'
+          ? 'Đã lấy được nội dung trang web nhưng AI không nhận diện được công thức nấu ăn rõ ràng (thiếu nguyên liệu hoặc các bước thực hiện). Bạn có thể chuyển sang tab Từ văn bản để chỉnh sửa nội dung đã lấy.'
           : 'Không tìm thấy công thức nấu ăn hoặc pha chế rõ ràng trong nội dung này. Bạn có thể chỉnh sửa lại văn bản hoặc tự điền trực tiếp trong biểu mẫu.'
       );
       return;
@@ -400,6 +407,7 @@ export function ImportRecipeModal({
 
     setErrorMessage(null);
     setErrorCode(null);
+    setFailureSource(null);
     setWarnings([]);
     setConfirmClosePrompt(false);
     setActiveSourceType('url');
@@ -408,6 +416,7 @@ export function ImportRecipeModal({
     const check = validateUrlClient(urlInput);
     if (!check.valid) {
       setStatus('failed');
+      setFailureSource('validation');
       setErrorCode('invalid_url');
       setErrorMessage(check.error || 'URL không hợp lệ.');
       return;
@@ -415,9 +424,10 @@ export function ImportRecipeModal({
 
     if (isOffline) {
       setStatus('failed');
+      setFailureSource('validation');
       setErrorCode('offline');
       setErrorMessage(
-        'Thiết bị đang ngoại tuyến (Offline). Không thể tải trang web từ URL; bạn có thể chuyển sang dán văn bản ngoại tuyến.'
+        'Thiết bị đang ngoại tuyến (Offline). Không thể tải trang web từ URL; bạn có thể chuyển sang tab Từ văn bản để nhập ngoại tuyến.'
       );
       return;
     }
@@ -443,10 +453,11 @@ export function ImportRecipeModal({
     if (!fetchRes.success || !fetchRes.data) {
       const fetchErr = fetchRes.error as { code?: string; errorCode?: string; message?: string } | undefined;
       setStatus('failed');
+      setFailureSource('worker');
       setErrorCode(fetchErr?.errorCode || fetchErr?.code || 'fetch_failed');
       setErrorMessage(
         fetchErr?.message ||
-          'Không thể tải trang web. Bạn có thể sao chép nội dung trang và dán vào tab Từ văn bản.'
+          'Không thể tải trang web từ Worker. Bạn có thể sao chép nội dung trang và dán vào tab Từ văn bản.'
       );
       return;
     }
@@ -458,6 +469,7 @@ export function ImportRecipeModal({
 
     if (page.accessRestriction) {
       setStatus('failed');
+      setFailureSource('worker');
       setErrorCode(page.accessRestriction);
       setErrorMessage(
         page.restrictionReason ||
@@ -468,6 +480,7 @@ export function ImportRecipeModal({
 
     if (!page.mainText.trim() && page.jsonLdRecipes.length === 0) {
       setStatus('failed');
+      setFailureSource('worker');
       setErrorCode('empty_page');
       setErrorMessage(
         'Trang web không chứa nội dung văn bản đọc được (có thể trang phụ thuộc hoàn toàn vào JavaScript). Hãy sao chép công thức và dán vào mục Từ văn bản.'
@@ -525,6 +538,28 @@ export function ImportRecipeModal({
       }
     }
 
+    if (
+      !fetchRes.needsAiStructuring &&
+      fetchRes.extraction?.status === 'single_recipe' &&
+      fetchRes.extraction.recipe
+    ) {
+      setExtractionMethodTag('json_ld');
+      setProviderUsed(null);
+      setExtractionResult(fetchRes.extraction);
+      setReviewSelection(createDefaultReviewSelection(fetchRes.extraction.recipe));
+      setWarnings(
+        Array.from(
+          new Set([
+            ...(page.warnings || []),
+            'Đã nhận dữ liệu công thức có cấu trúc từ Worker (không tiêu tốn hạn mức AI).',
+          ])
+        )
+      );
+      setUrlInput('');
+      setStatus('ready_for_review');
+      return;
+    }
+
     await runGeminiExtraction(
       {
         sourceType: 'url',
@@ -544,6 +579,7 @@ export function ImportRecipeModal({
     if (isRunning) return;
     setErrorMessage(null);
     setErrorCode(null);
+    setFailureSource(null);
 
     const requestId = ++activeRequestIdRef.current;
     abortControllerRef.current?.abort();
@@ -623,6 +659,7 @@ export function ImportRecipeModal({
     if (isRunning || !webpageData || isOffline) return;
     setErrorMessage(null);
     setErrorCode(null);
+    setFailureSource(null);
     const requestId = ++activeRequestIdRef.current;
     abortControllerRef.current?.abort();
     const controller = new AbortController();
@@ -650,6 +687,7 @@ export function ImportRecipeModal({
 
     setErrorMessage(null);
     setErrorCode(null);
+    setFailureSource(null);
     setWarnings([]);
     setConfirmClosePrompt(false);
     setActiveSourceType('text');
@@ -658,6 +696,7 @@ export function ImportRecipeModal({
     const trimmedTitle = textTitle.trim();
     if (!trimmedBody && !trimmedTitle) {
       setStatus('failed');
+      setFailureSource('validation');
       setErrorCode('empty_text');
       setErrorMessage('Vui lòng nhập hoặc dán nội dung công thức trước khi trích xuất.');
       return;
@@ -667,6 +706,7 @@ export function ImportRecipeModal({
       const urlCheck = validateUrlClient(textSourceUrl);
       if (!urlCheck.valid) {
         setStatus('failed');
+        setFailureSource('validation');
         setErrorCode('invalid_url');
         setErrorMessage(urlCheck.error || 'URL nguồn tham khảo không hợp lệ.');
         return;
@@ -675,9 +715,10 @@ export function ImportRecipeModal({
 
     if (isOffline) {
       setStatus('failed');
+      setFailureSource('validation');
       setErrorCode('offline');
       setErrorMessage(
-        'Thiết bị đang ngoại tuyến nên không gọi được Gemini AI. Bạn vẫn có thể mở biểu mẫu với văn bản đã dán bên dưới.'
+        'Thiết bị đang ngoại tuyến nên không gọi được AI. Bạn vẫn có thể mở biểu mẫu với văn bản đã dán bên dưới.'
       );
       return;
     }
@@ -835,11 +876,18 @@ export function ImportRecipeModal({
     });
   };
 
-  const handleSwitchToManualTextFallback = () => {
-    const preservedUrl = urlInput.trim() || lastExtractedSourceUrl;
+  const handleSwitchToManualTextFallback = (prefillFromWebpage = false) => {
+    const preservedUrl = urlInput.trim() || lastExtractedSourceUrl || webpageData?.url || '';
+    if (prefillFromWebpage && webpageData?.mainText.trim()) {
+      setTextBody(webpageData.mainText.trim());
+      if (webpageData.pageTitle && !textTitle.trim()) {
+        setTextTitle(webpageData.pageTitle);
+      }
+    }
     setStatus('idle');
     setErrorMessage(null);
     setErrorCode(null);
+    setFailureSource(null);
     setMode('text');
     if (preservedUrl) {
       setTextSourceUrl(preservedUrl);
@@ -927,6 +975,7 @@ export function ImportRecipeModal({
                 setMode('url');
                 setErrorMessage(null);
                 setErrorCode(null);
+                setFailureSource(null);
                 if (status === 'failed' || status === 'cancelled') setStatus('idle');
               }}
               className={`min-h-[40px] rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors ${
@@ -945,6 +994,7 @@ export function ImportRecipeModal({
                 setMode('text');
                 setErrorMessage(null);
                 setErrorCode(null);
+                setFailureSource(null);
                 if (status === 'failed' || status === 'cancelled') setStatus('idle');
               }}
               className={`min-h-[40px] rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors ${
@@ -990,7 +1040,21 @@ export function ImportRecipeModal({
                     ? 'Đã hủy nhập công thức'
                     : errorCode === 'FACEBOOK_POST_ACCESS_RESTRICTED'
                       ? 'Không thể tự động đọc bài viết Facebook này'
-                      : 'Không thể tự động trích xuất'}
+                      : failureSource === 'ai'
+                        ? errorCode === 'INVALID_API_KEY'
+                          ? 'Lỗi nhà cung cấp AI: API Key không hợp lệ'
+                          : errorCode === 'API_QUOTA_EXCEEDED'
+                            ? 'Lỗi nhà cung cấp AI: Đã hết hạn mức (Quota)'
+                            : 'Lỗi xử lý bằng nhà cung cấp AI'
+                        : failureSource === 'worker'
+                          ? errorCode === 'WORKER_TIMEOUT' || errorCode === 'timeout'
+                            ? 'Cloudflare Worker quá thời gian chờ'
+                            : errorCode === 'WORKER_UNREACHABLE' || errorCode === 'network_error'
+                              ? 'Không thể kết nối tới Cloudflare Worker'
+                              : errorCode === 'RATE_LIMITED' || errorCode === 'rate_limited'
+                                ? 'Vượt giới hạn tần suất truy cập'
+                                : 'Không thể lấy nội dung từ website'
+                          : 'Không thể tự động trích xuất'}
                 </p>
                 <p className="leading-relaxed">{errorMessage}</p>
               </div>
@@ -1009,10 +1073,21 @@ export function ImportRecipeModal({
                 <span>Thử lại</span>
               </button>
 
-              {mode === 'url' && (
+              {mode === 'url' && failureSource === 'ai' && webpageData?.mainText.trim() && (
                 <button
                   type="button"
-                  onClick={handleSwitchToManualTextFallback}
+                  onClick={() => handleSwitchToManualTextFallback(true)}
+                  className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#2F5D50] dark:bg-[#4E9A84] text-white dark:text-[#121413] font-medium inline-flex items-center gap-1.5"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>Dùng nội dung đã tải ở tab Từ văn bản</span>
+                </button>
+              )}
+
+              {mode === 'url' && !(failureSource === 'ai' && webpageData?.mainText.trim()) && (
+                <button
+                  type="button"
+                  onClick={() => handleSwitchToManualTextFallback(false)}
                   className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#2F5D50] dark:bg-[#4E9A84] text-white dark:text-[#121413] font-medium inline-flex items-center gap-1.5"
                 >
                   <FileText className="w-3.5 h-3.5" />
@@ -1119,6 +1194,9 @@ export function ImportRecipeModal({
                     : providerUsed
                       ? `Nguồn trích xuất: ${PROVIDER_DISPLAY_NAMES[providerUsed]}.`
                       : 'Chọn hoặc bỏ chọn từng phần bên dưới trước khi đưa vào biểu mẫu chỉnh sửa.'}
+                </p>
+                <p className="text-[11px] text-[#5C615E] dark:text-[#A4A9A5]">
+                  Đang chờ người dùng xác nhận — công thức chỉ được lưu sau khi bạn kiểm tra và lưu trong biểu mẫu.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -1516,7 +1594,7 @@ export function ImportRecipeModal({
                     )}
                   </div>
                   <p className="mt-1.5 text-[11px] text-[#5C615E] dark:text-[#A4A9A5] leading-relaxed">
-                    Máy chủ ứng dụng sẽ tải trang công khai một cách an toàn, ưu tiên Schema.org Recipe và dùng trợ lý AI dịch/cấu trúc công thức để bạn kiểm tra trước khi lưu. (Lưu ý: Tải tự động URL và liên kết Facebook cần máy chủ backend — nếu bạn đang mở bản tĩnh trên GitHub Pages, hãy sao chép nội dung công thức sang tab <strong>Từ văn bản</strong>.)
+                    Ứng dụng kết nối tới Cloudflare Worker để tải trang công khai (hỗ trợ Schema.org Recipe, trang HTML công khai và bài viết Facebook công khai ở mức best-effort). Dữ liệu công thức và API key AI vẫn chỉ được giữ cục bộ trên thiết bị của bạn; nếu trang chặn truy cập tự động, hãy dán nội dung vào tab <strong>Từ văn bản</strong>.
                   </p>
                 </div>
 
