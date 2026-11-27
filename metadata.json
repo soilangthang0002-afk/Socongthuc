@@ -1,0 +1,10 @@
+{
+  "name": "Remix Sổ Công Thức",
+  "description": "Ứng dụng quản lý công thức nấu ăn, đồ uống và nước sốt cá nhân — Offline-first, Local-first.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

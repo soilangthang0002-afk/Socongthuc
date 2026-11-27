@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sổ Công Thức — Đang chuyển hướng...</title>
+    <script>
+      (function () {
+        var l = window.location;
+        var segments = l.pathname.split('/').filter(Boolean);
+        var isGithubPagesHost = /\.github\.io$/i.test(l.hostname);
+        var targetPath = '/';
+
+        // On GitHub Pages project sites (https://USERNAME.github.io/REPOSITORY/...),
+        // redirect nested subpaths back to /REPOSITORY/ so relative ./ assets resolve cleanly.
+        if (isGithubPagesHost && segments.length >= 2) {
+          targetPath = '/' + segments[0] + '/';
+        } else if (isGithubPagesHost && segments.length === 1 && !l.pathname.endsWith('/')) {
+          targetPath = '/' + segments[0] + '/';
+        }
+
+        var targetUrl = l.protocol + '//' + l.host + targetPath + l.search + l.hash;
+        if (l.href !== targetUrl) {
+          l.replace(targetUrl);
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <noscript>
+      <p>Sổ Công Thức — Vui lòng bật JavaScript hoặc quay lại trang chính của ứng dụng.</p>
+    </noscript>
+  </body>
+</html>
