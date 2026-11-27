@@ -1,6 +1,7 @@
 import {
   AppSettings,
   Draft,
+  ImageAttributionMetadata,
   ImageRole,
   ImageSourceType,
   Recipe,
@@ -44,6 +45,7 @@ export interface BackupImageManifestEntry {
   order: number;
   sourceType: ImageSourceType;
   sourceUrl: string | null;
+  attribution?: ImageAttributionMetadata | null;
   createdAt: string;
   sha256: string;
 }

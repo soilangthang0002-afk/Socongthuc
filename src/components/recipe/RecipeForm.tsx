@@ -14,11 +14,13 @@ import {
   Plus,
   RefreshCw,
   Save,
+  Search,
   Sparkles,
   Star,
   Trash2,
   X,
 } from 'lucide-react';
+import { imageRepository } from '../../repositories/imageRepository';
 import {
   createEmptyRecipeFormData,
   draftService,
@@ -37,12 +39,14 @@ import { DuplicateCandidate } from '../../types/import';
 import {
   Draft,
   DraftFormType,
+  ImageAttributionMetadata,
   Ingredient,
   IngredientGroup,
   MAIN_CATEGORY_LABELS,
   MainCategory,
   Recipe,
   RecipeFormData,
+  RecipeImage,
   Step,
   SubCategory,
   YieldType,
@@ -50,6 +54,7 @@ import {
 import { generateId } from '../../utils/id';
 import { AiAssistantModal } from '../ai/AiAssistantModal';
 import { RecipeImageView } from '../common/RecipeImageView';
+import { WikimediaImagePickerModal } from './WikimediaImagePickerModal';
 
 interface RecipeFormProps {
   mode: DraftFormType;
@@ -117,6 +122,10 @@ export function RecipeForm({
   const [newGroupName, setNewGroupName] = useState('');
   const [draggedStepIndex, setDraggedStepIndex] = useState<number | null>(null);
   const [aiModalOpen, setAiModalOpen] = useState(false);
+  const [wikimediaPickerOpen, setWikimediaPickerOpen] = useState(false);
+  const [imageAttributionById, setImageAttributionById] = useState<
+    Record<string, ImageAttributionMetadata>
+  >({});
 
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
@@ -228,6 +237,32 @@ export function RecipeForm({
     window.addEventListener('beforeunload', handler);
     return () => window.removeEventListener('beforeunload', handler);
   }, [autosaveState]);
+
+  useEffect(() => {
+    let active = true;
+    const ids = formData.imageIds;
+    if (ids.length === 0) {
+      setImageAttributionById({});
+      return;
+    }
+    void Promise.all(ids.map((id) => imageRepository.getById(id)))
+      .then((records) => {
+        if (!active) return;
+        const map: Record<string, ImageAttributionMetadata> = {};
+        for (const rec of records) {
+          if (rec?.attribution) {
+            map[rec.id] = rec.attribution;
+          }
+        }
+        setImageAttributionById(map);
+      })
+      .catch(() => {
+        // Non-fatal metadata preview lookup
+      });
+    return () => {
+      active = false;
+    };
+  }, [formData.imageIds]);
 
   const handleMainCategoryChange = (nextCategory: MainCategory) => {
     setFormData((prev) => {
@@ -381,6 +416,23 @@ export function RecipeForm({
     } finally {
       setIsProcessingImages(false);
     }
+  };
+
+  const handleWikimediaImageSaved = (saved: RecipeImage, setAsCover: boolean) => {
+    setImageErrors([]);
+    sessionUploadedImageIdsRef.current.add(saved.id);
+    pendingDeleteImageIdsRef.current.delete(saved.id);
+    if (saved.attribution) {
+      setImageAttributionById((prev) => ({
+        ...prev,
+        [saved.id]: saved.attribution as ImageAttributionMetadata,
+      }));
+    }
+    setFormData((prev) => ({
+      ...prev,
+      imageIds: [...prev.imageIds, saved.id],
+      coverImageId: setAsCover ? saved.id : prev.coverImageId || saved.id,
+    }));
   };
 
   const handleMoveImage = (index: number, direction: -1 | 1) => {
@@ -996,6 +1048,15 @@ export function RecipeForm({
               <ImagePlus className="w-4 h-4" />
               <span>{isProcessingImages ? 'Đang xử lý...' : 'Chọn từ thư viện'}</span>
             </button>
+            <button
+              type="button"
+              onClick={() => setWikimediaPickerOpen(true)}
+              disabled={isProcessingImages}
+              className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[#2F5D50]/30 dark:border-[#4E9A84]/40 bg-[#FAFAF8] dark:bg-[#121413] hover:bg-[#F3F2EE] dark:hover:bg-[#232725] text-[#2F5D50] dark:text-[#7AC4AE] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap"
+            >
+              <Search className="w-4 h-4" />
+              <span>Tìm ảnh minh họa</span>
+            </button>
           </div>
         </div>
 
@@ -1086,6 +1147,12 @@ export function RecipeForm({
                       </button>
                     </div>
                   </div>
+
+                  {imageAttributionById[imgId] && (
+                    <div className="px-2 pb-2 text-[10px] text-[#5C615E] dark:text-[#A4A9A5] truncate">
+                      {imageAttributionById[imgId].sourceName} · {imageAttributionById[imgId].licenseName}
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -1953,6 +2020,18 @@ export function RecipeForm({
         categories={categories}
         onClose={() => setAiModalOpen(false)}
         onApplyToForm={(updated) => setFormData(updated)}
+      />
+      <WikimediaImagePickerModal
+        open={wikimediaPickerOpen}
+        initialQuery={formData.vietnameseName}
+        alternateQuery={formData.originalName}
+        hasExistingImages={formData.imageIds.length > 0}
+        hasExistingCover={Boolean(formData.coverImageId)}
+        isOffline={isOffline}
+        recipeOrDraftId={existingRecipe?.id || draftId}
+        currentImageCount={formData.imageIds.length}
+        onClose={() => setWikimediaPickerOpen(false)}
+        onImageSaved={handleWikimediaImageSaved}
       />
     </form>
   );

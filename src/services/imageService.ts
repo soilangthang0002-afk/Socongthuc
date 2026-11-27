@@ -1,5 +1,10 @@
 import { imageRepository } from '../repositories/imageRepository';
-import { ImageRole, RecipeImage } from '../types/recipe';
+import {
+  ImageAttributionMetadata,
+  ImageRole,
+  ImageSourceType,
+  RecipeImage,
+} from '../types/recipe';
 import { generateId } from '../utils/id';
 
 export const MAX_IMAGE_INPUT_BYTES = 25 * 1024 * 1024; // 25 MB
@@ -95,23 +100,43 @@ async function maybeCompressBlob(
   ctx.drawImage(imageEl, 0, 0, targetW, targetH);
 
   const outputType = lowerMime === 'image/png' && !needsSizeCompress ? 'image/png' : 'image/jpeg';
-  const convertedBlob = await new Promise<Blob | null>((resolve) =>
-    canvas.toBlob(resolve, outputType, 0.85)
-  );
+  const qualityLevels = outputType === 'image/jpeg' ? [0.85, 0.74, 0.62] : [0.9];
+  let bestBlob: Blob | null = null;
+  let bestW = targetW;
+  let bestH = targetH;
 
-  if (!convertedBlob) {
+  for (const quality of qualityLevels) {
+    canvas.width = bestW;
+    canvas.height = bestH;
+    ctx.drawImage(imageEl, 0, 0, bestW, bestH);
+    const candidate = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, outputType, quality)
+    );
+    if (!candidate) continue;
+    bestBlob = candidate;
+    if (candidate.size <= COMPRESS_THRESHOLD_BYTES) {
+      break;
+    }
+    if (bestW > 1280 || bestH > 1280) {
+      const shrink = Math.min(1280 / bestW, 1280 / bestH);
+      bestW = Math.max(1, Math.round(bestW * shrink));
+      bestH = Math.max(1, Math.round(bestH * shrink));
+    }
+  }
+
+  if (!bestBlob) {
     return { blob, mimeType: mimeType || 'image/jpeg', width, height };
   }
 
-  if (!isHeic && convertedBlob.size >= blob.size && !needsResize) {
+  if (!isHeic && bestBlob.size >= blob.size && !needsResize) {
     return { blob, mimeType: mimeType || 'image/jpeg', width, height };
   }
 
   return {
-    blob: convertedBlob,
+    blob: bestBlob,
     mimeType: outputType,
-    width: targetW,
-    height: targetH,
+    width: bestW,
+    height: bestH,
   };
 }
 
@@ -225,13 +250,15 @@ export const imageService = {
       order: number;
       fileName: string;
       sourceUrl: string;
+      sourceType?: ImageSourceType;
+      attribution?: ImageAttributionMetadata | null;
     }
   ): Promise<RecipeImage> {
     if (blob.size > MAX_IMAGE_INPUT_BYTES) {
       throw new Error('Kích thước ảnh tải về vượt quá giới hạn lưu trữ.');
     }
 
-    const mime = blob.type || 'image/jpeg';
+    const mime = blob.type.split(';')[0].trim() || 'image/jpeg';
     if (!SUPPORTED_MIME_PREFIXES.includes(mime.toLowerCase())) {
       throw new Error('Định dạng ảnh tải về không được hỗ trợ.');
     }
@@ -268,8 +295,9 @@ export const imageService = {
       height,
       role: options.role,
       order: options.order,
-      sourceType: 'external_import',
+      sourceType: options.sourceType || 'external_import',
       sourceUrl: options.sourceUrl,
+      ...(options.attribution ? { attribution: options.attribution } : {}),
       createdAt: new Date().toISOString(),
     };
 

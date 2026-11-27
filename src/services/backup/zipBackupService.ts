@@ -6,6 +6,7 @@ import {
   AppSettings,
   BackupMetadata,
   Draft,
+  ImageAttributionMetadata,
   Recipe,
   RecipeImage,
   SCHEMA_VERSION,
@@ -162,6 +163,56 @@ async function blobToUint8Array(blob: Blob): Promise<Uint8Array> {
   return new Uint8Array(ab);
 }
 
+function isSafeHttpUrl(raw: unknown): raw is string {
+  if (typeof raw !== 'string') return false;
+  try {
+    const u = new URL(raw.trim());
+    return u.protocol === 'http:' || u.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+export function sanitizeImageAttribution(
+  raw: unknown
+): ImageAttributionMetadata | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  const imageTitle = typeof obj.imageTitle === 'string' ? obj.imageTitle.trim().slice(0, 300) : '';
+  const author = typeof obj.author === 'string' ? obj.author.trim().slice(0, 300) : '';
+  const sourceName = typeof obj.sourceName === 'string' ? obj.sourceName.trim().slice(0, 120) : '';
+  const licenseName = typeof obj.licenseName === 'string' ? obj.licenseName.trim().slice(0, 150) : '';
+  const descriptionPageUrl = isSafeHttpUrl(obj.descriptionPageUrl)
+    ? obj.descriptionPageUrl.trim()
+    : '';
+  const licenseUrl = isSafeHttpUrl(obj.licenseUrl) ? obj.licenseUrl.trim() : '';
+  const originalImageUrl = isSafeHttpUrl(obj.originalImageUrl)
+    ? obj.originalImageUrl.trim()
+    : '';
+
+  if (
+    !imageTitle ||
+    !author ||
+    !sourceName ||
+    !descriptionPageUrl ||
+    !licenseName ||
+    !licenseUrl ||
+    !originalImageUrl
+  ) {
+    return null;
+  }
+
+  return {
+    imageTitle,
+    author,
+    sourceName,
+    descriptionPageUrl,
+    licenseName,
+    licenseUrl,
+    originalImageUrl,
+  };
+}
+
 export function sanitizeSettingsForExport(settings: AppSettings | null): AppSettings | null {
   if (!settings) return null;
   return {
@@ -249,6 +300,7 @@ export async function buildBackupZipFromSnapshot(
     filesMeta[filePath] = { sha256, byteLength: bytes.byteLength };
     zip.file(filePath, bytes, { compression: 'STORE' });
 
+    const sanitizedAttribution = sanitizeImageAttribution(img.attribution);
     imagesIndex.push({
       id: img.id,
       filePath,
@@ -262,6 +314,7 @@ export async function buildBackupZipFromSnapshot(
       order: typeof img.order === 'number' ? img.order : i,
       sourceType: img.sourceType || 'user_upload',
       sourceUrl: img.sourceUrl ?? null,
+      ...(sanitizedAttribution ? { attribution: sanitizedAttribution } : {}),
       createdAt: img.createdAt || new Date().toISOString(),
       sha256,
     });
@@ -604,6 +657,7 @@ export async function parseAndValidateBackupZip(
     ) as ArrayBuffer;
     const blob = new Blob([copiedBuffer], { type: mimeType });
 
+    const restoredAttribution = sanitizeImageAttribution(meta.attribution);
     const imgRecord: RecipeImage = {
       id: meta.id,
       recipeId: meta.recipeId || '',
@@ -617,6 +671,7 @@ export async function parseAndValidateBackupZip(
       order: typeof meta.order === 'number' ? meta.order : 0,
       sourceType: meta.sourceType || 'user_upload',
       sourceUrl: meta.sourceUrl ?? null,
+      ...(restoredAttribution ? { attribution: restoredAttribution } : {}),
       createdAt: meta.createdAt || new Date().toISOString(),
     };
     images.push(imgRecord);

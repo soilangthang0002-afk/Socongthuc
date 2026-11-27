@@ -151,7 +151,21 @@ export interface Recipe {
 }
 
 export type ImageRole = 'cover' | 'gallery' | 'step';
-export type ImageSourceType = 'user_upload' | 'external_import' | 'ai_suggestion';
+export type ImageSourceType =
+  | 'user_upload'
+  | 'external_import'
+  | 'ai_suggestion'
+  | 'wikimedia_commons';
+
+export interface ImageAttributionMetadata {
+  imageTitle: string;
+  author: string;
+  sourceName: string;
+  descriptionPageUrl: string;
+  licenseName: string;
+  licenseUrl: string;
+  originalImageUrl: string;
+}
 
 export interface RecipeImage {
   id: string;
@@ -166,6 +180,7 @@ export interface RecipeImage {
   order: number;
   sourceType: ImageSourceType;
   sourceUrl: string | null;
+  attribution?: ImageAttributionMetadata | null;
   createdAt: string;
 }
 

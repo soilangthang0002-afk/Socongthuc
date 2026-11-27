@@ -15,6 +15,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { imageRepository } from '../../repositories/imageRepository';
 import { recipeService } from '../../services/recipeService';
 import { formatScalarQuantity } from '../../services/scaling/quantityFormatter';
 import {
@@ -28,6 +29,7 @@ import {
 } from '../../services/scaling/unitConversionService';
 import { lookupUnit } from '../../services/scaling/unitRegistry';
 import {
+  ImageAttributionMetadata,
   MAIN_CATEGORY_LABELS,
   Provenance,
   Recipe,
@@ -57,6 +59,19 @@ const REVIEW_STATUS_LABELS: Record<ReviewStatus, string> = {
 function formatYieldUnitLabel(unit: string): string {
   if (unit === 'servings') return 'người ăn';
   return unit;
+}
+
+function toSafeHttpUrl(raw?: string | null): string | null {
+  if (!raw || typeof raw !== 'string') return null;
+  try {
+    const parsed = new URL(raw.trim());
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 function getStepIncrement(value: number, unit: string, isFood: boolean): number {
@@ -108,6 +123,9 @@ export function RecipeDetailView({
   const [fullscreenImageId, setFullscreenImageId] = useState<string | null>(null);
   const [shoppingAddedFeedback, setShoppingAddedFeedback] = useState(false);
   const [missingImageIds, setMissingImageIds] = useState<string[]>([]);
+  const [imageAttributions, setImageAttributions] = useState<
+    Array<{ imageId: string; attribution: ImageAttributionMetadata }>
+  >([]);
 
   // Phase 3 non-destructive display scaling & unit conversion state
   const baseYieldValue =
@@ -156,6 +174,45 @@ export function RecipeDetailView({
       active = false;
     };
   }, [recipe]);
+
+  useEffect(() => {
+    let active = true;
+    const orderedGalleryIds = (() => {
+      const list = [...recipe.imageIds];
+      if (recipe.coverImageId && list.includes(recipe.coverImageId)) {
+        return [recipe.coverImageId, ...list.filter((id) => id !== recipe.coverImageId)];
+      }
+      return list;
+    })();
+    const stepImgIds = recipe.steps
+      .map((s) => s.imageId)
+      .filter((id): id is string => Boolean(id));
+    const uniqueIds = Array.from(new Set([...orderedGalleryIds, ...stepImgIds]));
+
+    if (uniqueIds.length === 0) {
+      setImageAttributions([]);
+      return;
+    }
+
+    void Promise.all(uniqueIds.map((id) => imageRepository.getById(id)))
+      .then((records) => {
+        if (!active) return;
+        const found: Array<{ imageId: string; attribution: ImageAttributionMetadata }> = [];
+        for (const rec of records) {
+          if (rec?.attribution) {
+            found.push({ imageId: rec.id, attribution: rec.attribution });
+          }
+        }
+        setImageAttributions(found);
+      })
+      .catch(() => {
+        if (active) setImageAttributions([]);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [recipe.id, recipe.updatedAt, recipe.imageIds, recipe.coverImageId, recipe.steps]);
 
   const scalingResult = useMemo(
     () =>
@@ -851,7 +908,7 @@ export function RecipeDetailView({
           )}
 
           {/* Source, Provenance & Timestamps */}
-          <section className="bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] rounded-2xl p-5 text-xs text-[#5C615E] dark:text-[#A4A9A5] space-y-1.5 tabular-nums">
+          <section className="bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] rounded-2xl p-5 text-xs text-[#5C615E] dark:text-[#A4A9A5] space-y-2 tabular-nums">
             {(recipe.source.originalAuthor ||
               recipe.source.originalTitle ||
               recipe.source.sourceUrl) && (
@@ -865,6 +922,53 @@ export function RecipeDetailView({
                   .filter(Boolean)
                   .join(' · ')}
               </p>
+            )}
+            {imageAttributions.length > 0 && (
+              <div className="pt-1 border-t border-[#F0EFEA] dark:border-[#242826] space-y-1">
+                <p className="font-semibold text-[#1A1C1B] dark:text-[#F2F1EC]">
+                  Nguồn ảnh
+                </p>
+                <ul className="space-y-1">
+                  {imageAttributions.map(({ imageId, attribution }, idx) => {
+                    const descUrl = toSafeHttpUrl(attribution.descriptionPageUrl);
+                    const licUrl = toSafeHttpUrl(attribution.licenseUrl);
+                    return (
+                      <li key={imageId} className="leading-relaxed">
+                        <span>
+                          {imageAttributions.length > 1 ? `Ảnh ${idx + 1}: ` : ''}
+                          {attribution.imageTitle ? `${attribution.imageTitle} — ` : ''}
+                          Tác giả: {attribution.author || 'Không rõ'} ·{' '}
+                        </span>
+                        {descUrl ? (
+                          <a
+                            href={descUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[#2F5D50] dark:text-[#7AC4AE] underline"
+                          >
+                            {attribution.sourceName || 'Wikimedia Commons'}
+                          </a>
+                        ) : (
+                          <span>{attribution.sourceName || 'Wikimedia Commons'}</span>
+                        )}
+                        <span> · Giấy phép: </span>
+                        {licUrl ? (
+                          <a
+                            href={licUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[#2F5D50] dark:text-[#7AC4AE] underline"
+                          >
+                            {attribution.licenseName}
+                          </a>
+                        ) : (
+                          <span>{attribution.licenseName}</span>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
             )}
             <p>
               Nguồn gốc: {PROVENANCE_LABELS[recipe.provenance] || recipe.provenance} · Trạng thái:{' '}

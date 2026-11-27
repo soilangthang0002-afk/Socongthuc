@@ -73,7 +73,7 @@ export default defineConfig(() => {
               handler: 'NetworkOnly',
             },
             {
-              urlPattern: /^https:\/\/(generativelanguage\.googleapis\.com|api\.groq\.com|openrouter\.ai|graph\.facebook\.com)\/.*/i,
+              urlPattern: /^https:\/\/(generativelanguage\.googleapis\.com|api\.groq\.com|openrouter\.ai|graph\.facebook\.com|commons\.wikimedia\.org|upload\.wikimedia\.org|thumb\.wikimedia\.org)\/.*/i,
               handler: 'NetworkOnly',
             },
             {
