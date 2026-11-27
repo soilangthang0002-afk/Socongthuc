@@ -1,0 +1,12 @@
+name = "so-cong-thuc-recipe-importer"
+main = "src/index.ts"
+compatibility_date = "2025-11-01"
+workers_dev = true
+
+[vars]
+ALLOWED_ORIGINS = "https://soilangthang0002-afk.github.io,http://localhost:3000,http://localhost:5173"
+RATE_LIMIT_MAX_REQUESTS = "20"
+RATE_LIMIT_WINDOW_SECONDS = "60"
+
+[observability]
+enabled = true
