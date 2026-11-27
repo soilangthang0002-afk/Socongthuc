@@ -8,6 +8,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  ExternalLink,
   FolderPlus,
   ImagePlus,
   Maximize2,
@@ -52,8 +53,10 @@ import {
   YieldType,
 } from '../../types/recipe';
 import { generateId } from '../../utils/id';
+import { buildGoogleImagesSearchUrl } from '../../utils/photosAppLauncher';
 import { AiAssistantModal } from '../ai/AiAssistantModal';
 import { RecipeImageView } from '../common/RecipeImageView';
+import { PhotoSavedNoticeCard } from './PhotoSavedNoticeCard';
 import { WikimediaImagePickerModal } from './WikimediaImagePickerModal';
 
 interface RecipeFormProps {
@@ -123,6 +126,15 @@ export function RecipeForm({
   const [draggedStepIndex, setDraggedStepIndex] = useState<number | null>(null);
   const [aiModalOpen, setAiModalOpen] = useState(false);
   const [wikimediaPickerOpen, setWikimediaPickerOpen] = useState(false);
+  const [googleImagesGuideVisible, setGoogleImagesGuideVisible] = useState(false);
+  const [photoSavedNotice, setPhotoSavedNotice] = useState<{
+    savedCount: number;
+    target: 'gallery' | string;
+  } | null>(null);
+  const [stepImageError, setStepImageError] = useState<{
+    stepId: string;
+    message: string;
+  } | null>(null);
   const [imageAttributionById, setImageAttributionById] = useState<
     Record<string, ImageAttributionMetadata>
   >({});
@@ -383,6 +395,8 @@ export function RecipeForm({
     if (!fileList || fileList.length === 0) return;
     setIsProcessingImages(true);
     setImageErrors([]);
+    setStepImageError(null);
+    setPhotoSavedNotice(null);
     try {
       const files = Array.from(fileList);
       const targetId = existingRecipe?.id || draftId;
@@ -412,7 +426,16 @@ export function RecipeForm({
             coverImageId: nextCover,
           };
         });
+        setGoogleImagesGuideVisible(false);
+        setPhotoSavedNotice({ savedCount: saved.length, target: 'gallery' });
       }
+    } catch (err) {
+      setImageErrors([
+        err instanceof Error && err.message
+          ? err.message
+          : 'Không thể lưu ảnh vào bộ nhớ thiết bị (IndexedDB).',
+      ]);
+      setPhotoSavedNotice(null);
     } finally {
       setIsProcessingImages(false);
     }
@@ -469,6 +492,8 @@ export function RecipeForm({
     if (!files || files.length === 0) return;
     setIsProcessingImages(true);
     setImageErrors([]);
+    setStepImageError(null);
+    setPhotoSavedNotice(null);
     try {
       const targetId = existingRecipe?.id || draftId;
       const { saved, errors } = await imageService.processAndStoreImages(
@@ -478,7 +503,9 @@ export function RecipeForm({
         formData.imageIds.length
       );
       if (errors.length > 0) {
+        const msg = errors.map((e) => `${e.fileName}: ${e.reason}`).join(' ');
         setImageErrors(errors.map((e) => `${e.fileName}: ${e.reason}`));
+        setStepImageError({ stepId, message: msg });
       }
       if (saved[0]) {
         const uploadedId = saved[0].id;
@@ -499,7 +526,16 @@ export function RecipeForm({
           ),
           fieldProvenance: withFieldProvenance(prev, 'steps'),
         }));
+        setPhotoSavedNotice({ savedCount: 1, target: stepId });
       }
+    } catch (err) {
+      const msg =
+        err instanceof Error && err.message
+          ? err.message
+          : 'Không thể lưu ảnh vào bộ nhớ thiết bị (IndexedDB).';
+      setImageErrors([msg]);
+      setStepImageError({ stepId, message: msg });
+      setPhotoSavedNotice(null);
     } finally {
       setIsProcessingImages(false);
     }
@@ -1057,15 +1093,95 @@ export function RecipeForm({
               <Search className="w-4 h-4" />
               <span>Tìm ảnh minh họa</span>
             </button>
+            {(() => {
+              const googleKeyword =
+                formData.vietnameseName.trim() || formData.originalName.trim();
+              const googleUrl = buildGoogleImagesSearchUrl(googleKeyword);
+              if (googleUrl) {
+                return (
+                  <a
+                    href={googleUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => {
+                      setImageErrors([]);
+                      setGoogleImagesGuideVisible(true);
+                    }}
+                    className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[#E6E4DD] dark:border-[#2A2F2C] bg-[#FAFAF8] dark:bg-[#121413] hover:bg-[#F3F2EE] dark:hover:bg-[#232725] text-[#1A1C1B] dark:text-[#F2F1EC] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap"
+                  >
+                    <ExternalLink className="w-4 h-4 text-[#2F5D50] dark:text-[#7AC4AE]" />
+                    <span>Tìm ảnh trên Google</span>
+                  </a>
+                );
+              }
+              return (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setImageErrors([
+                      'Vui lòng nhập Tên món ăn ở Phần 1 trước khi mở Google Images.',
+                    ])
+                  }
+                  disabled={isProcessingImages}
+                  className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[#E6E4DD] dark:border-[#2A2F2C] bg-[#FAFAF8] dark:bg-[#121413] hover:bg-[#F3F2EE] dark:hover:bg-[#232725] text-[#1A1C1B] dark:text-[#F2F1EC] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap"
+                >
+                  <ExternalLink className="w-4 h-4 text-[#2F5D50] dark:text-[#7AC4AE]" />
+                  <span>Tìm ảnh trên Google</span>
+                </button>
+              );
+            })()}
           </div>
         </div>
 
+        {googleImagesGuideVisible && (
+          <div className="p-3.5 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs text-[#1A1C1B] dark:text-[#F2F1EC] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <p className="font-medium">
+                Đã mở Google Images theo từ khóa &ldquo;
+                {formData.vietnameseName.trim() || formData.originalName.trim()}
+                &rdquo;
+              </p>
+              <p className="text-[#5C615E] dark:text-[#A4A9A5]">
+                Sau khi tải ảnh về Photos trên iPhone, hãy quay lại đây và nhấn{' '}
+                <strong>Chọn từ thư viện</strong> để lưu bản sao riêng vào Sổ Công Thức.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => galleryInputRef.current?.click()}
+                disabled={isProcessingImages}
+                className="min-h-[38px] px-3 py-1.5 rounded-lg bg-[#2F5D50] dark:bg-[#4E9A84] text-white dark:text-[#121413] text-xs font-medium whitespace-nowrap"
+              >
+                Chọn từ Photos
+              </button>
+              <button
+                type="button"
+                onClick={() => setGoogleImagesGuideVisible(false)}
+                className="min-h-[38px] px-2.5 py-1.5 rounded-lg border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs text-[#5C615E] dark:text-[#A4A9A5]"
+              >
+                Ẩn
+              </button>
+            </div>
+          </div>
+        )}
+
         {imageErrors.length > 0 && (
-          <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 text-xs text-red-700 dark:text-red-300 space-y-1">
+          <div
+            role="alert"
+            className="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 text-xs text-red-700 dark:text-red-300 space-y-1"
+          >
             {imageErrors.map((err, i) => (
               <p key={i}>{err}</p>
             ))}
           </div>
+        )}
+
+        {photoSavedNotice?.target === 'gallery' && (
+          <PhotoSavedNoticeCard
+            savedCount={photoSavedNotice.savedCount}
+            onDismiss={() => setPhotoSavedNotice(null)}
+          />
         )}
 
         {formData.imageIds.length === 0 ? (
@@ -1697,6 +1813,22 @@ export function RecipeForm({
                     </label>
                   )}
                 </div>
+
+                {stepImageError?.stepId === step.id && (
+                  <div
+                    role="alert"
+                    className="p-2.5 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 text-xs text-red-700 dark:text-red-300"
+                  >
+                    {stepImageError.message}
+                  </div>
+                )}
+
+                {photoSavedNotice?.target === step.id && (
+                  <PhotoSavedNoticeCard
+                    savedCount={photoSavedNotice.savedCount}
+                    onDismiss={() => setPhotoSavedNotice(null)}
+                  />
+                )}
               </div>
             ))}
           </div>

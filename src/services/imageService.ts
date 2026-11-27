@@ -1,3 +1,4 @@
+import { normalizeIndexedDbError } from '../db/indexedDb';
 import { imageRepository } from '../repositories/imageRepository';
 import {
   ImageAttributionMetadata,
@@ -6,6 +7,7 @@ import {
   RecipeImage,
 } from '../types/recipe';
 import { generateId } from '../utils/id';
+import { isValidImageMagicBytes } from './backup/zipBackupService';
 
 export const MAX_IMAGE_INPUT_BYTES = 25 * 1024 * 1024; // 25 MB
 export const COMPRESS_THRESHOLD_BYTES = 1.5 * 1024 * 1024; // 1.5 MB
@@ -28,14 +30,78 @@ export interface ImageValidationError {
   reason: string;
 }
 
+export interface ImageDecodeResult {
+  width: number;
+  height: number;
+  image?: HTMLImageElement;
+}
+
+export interface ImageStorageDependencies {
+  saveImage?: (image: RecipeImage) => Promise<RecipeImage>;
+  getImage?: (id: string) => Promise<RecipeImage | undefined>;
+  deleteImage?: (id: string) => Promise<void>;
+  decodeImage?: (blob: Blob) => Promise<ImageDecodeResult>;
+  compressImage?: (
+    blob: Blob,
+    mimeType: string,
+    fileName: string,
+    width: number,
+    height: number,
+    imageEl?: HTMLImageElement
+  ) => Promise<{ blob: Blob; mimeType: string; width: number; height: number }>;
+}
+
 export function isAcceptedImageFile(file: File): boolean {
   const type = file.type.toLowerCase();
-  if (SUPPORTED_MIME_PREFIXES.includes(type)) return true;
+  if (type) {
+    if (SUPPORTED_MIME_PREFIXES.includes(type)) return true;
+    // Reject explicitly non-image or unsupported image types such as image/svg+xml or application/pdf
+    if (!type.startsWith('image/') || type.includes('svg')) return false;
+  }
   const ext = file.name.split('.').pop()?.toLowerCase() || '';
   return ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif', 'heic', 'heif'].includes(ext);
 }
 
-async function decodeImageDimensions(blob: Blob): Promise<{ width: number; height: number; image?: HTMLImageElement }> {
+/**
+ * Copies any File/Blob payload into an independent in-memory Blob via ArrayBuffer
+ * so the stored image in IndexedDB never depends on the external Photos/Files handle.
+ */
+export async function materializeStandaloneBlob(
+  source: Blob,
+  mimeType: string
+): Promise<Blob> {
+  const buffer = await source.arrayBuffer();
+  if (buffer.byteLength === 0) {
+    throw new Error('Dữ liệu ảnh bị rỗng sau khi đọc.');
+  }
+  const safeType = (mimeType || source.type || 'image/jpeg').split(';')[0].trim() || 'image/jpeg';
+  return new Blob([buffer], { type: safeType });
+}
+
+async function verifyImageBytesLookValid(blob: Blob, fileName: string, mimeType: string): Promise<void> {
+  const headerSlice = blob.slice(0, Math.min(24, blob.size));
+  const buffer = await headerSlice.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+  const magic = isValidImageMagicBytes(bytes);
+  if (magic.valid) {
+    return;
+  }
+  const lowerMime = mimeType.toLowerCase();
+  const isHeic =
+    lowerMime.includes('heic') ||
+    lowerMime.includes('heif') ||
+    /\.(heic|heif)$/i.test(fileName);
+  if (isHeic) {
+    // Allow Safari/device decoder step to verify HEIC/HEIF variants whose ftyp brand sits at offset 4
+    return;
+  }
+  throw new Error('Nội dung tệp không phải dữ liệu ảnh hợp lệ (JPG, PNG, WebP, GIF, AVIF, HEIC).');
+}
+
+async function decodeImageDimensions(blob: Blob): Promise<ImageDecodeResult> {
+  if (typeof Image === 'undefined' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+    throw new Error('Trình duyệt hiện tại không hỗ trợ giải mã ảnh.');
+  }
   const tempUrl = URL.createObjectURL(blob);
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -60,7 +126,7 @@ async function maybeCompressBlob(
   fileName: string,
   width: number,
   height: number,
-  imageEl: HTMLImageElement
+  imageEl?: HTMLImageElement
 ): Promise<{ blob: Blob; mimeType: string; width: number; height: number }> {
   const lowerMime = mimeType.toLowerCase();
   const isHeic =
@@ -71,14 +137,20 @@ async function maybeCompressBlob(
   const needsResize = width > MAX_IMAGE_DIMENSION || height > MAX_IMAGE_DIMENSION;
   const needsSizeCompress = blob.size > COMPRESS_THRESHOLD_BYTES;
 
-  // Keep original intact when already small, standard format, and within dimensions
+  // Keep original bytes intact (as a fresh standalone Blob) when already small and within dimensions
   if (!isHeic && !needsResize && !needsSizeCompress) {
+    const standalone = await materializeStandaloneBlob(blob, mimeType || 'image/jpeg');
     return {
-      blob,
-      mimeType: mimeType || 'image/jpeg',
+      blob: standalone,
+      mimeType: standalone.type || 'image/jpeg',
       width,
       height,
     };
+  }
+
+  if (!imageEl || typeof document === 'undefined') {
+    const standalone = await materializeStandaloneBlob(blob, mimeType || 'image/jpeg');
+    return { blob: standalone, mimeType: standalone.type || 'image/jpeg', width, height };
   }
 
   let targetW = width;
@@ -94,10 +166,9 @@ async function maybeCompressBlob(
   canvas.height = targetH;
   const ctx = canvas.getContext('2d');
   if (!ctx) {
-    return { blob, mimeType: mimeType || 'image/jpeg', width, height };
+    const standalone = await materializeStandaloneBlob(blob, mimeType || 'image/jpeg');
+    return { blob: standalone, mimeType: standalone.type || 'image/jpeg', width, height };
   }
-
-  ctx.drawImage(imageEl, 0, 0, targetW, targetH);
 
   const outputType = lowerMime === 'image/png' && !needsSizeCompress ? 'image/png' : 'image/jpeg';
   const qualityLevels = outputType === 'image/jpeg' ? [0.85, 0.74, 0.62] : [0.9];
@@ -124,12 +195,9 @@ async function maybeCompressBlob(
     }
   }
 
-  if (!bestBlob) {
-    return { blob, mimeType: mimeType || 'image/jpeg', width, height };
-  }
-
-  if (!isHeic && bestBlob.size >= blob.size && !needsResize) {
-    return { blob, mimeType: mimeType || 'image/jpeg', width, height };
+  if (!bestBlob || (!isHeic && bestBlob.size >= blob.size && !needsResize)) {
+    const standalone = await materializeStandaloneBlob(blob, mimeType || 'image/jpeg');
+    return { blob: standalone, mimeType: standalone.type || 'image/jpeg', width, height };
   }
 
   return {
@@ -140,15 +208,80 @@ async function maybeCompressBlob(
   };
 }
 
+async function persistAndVerifyImageRecord(
+  record: RecipeImage,
+  deps?: ImageStorageDependencies
+): Promise<RecipeImage> {
+  const saveFn = deps?.saveImage ?? ((img: RecipeImage) => imageRepository.save(img));
+  const getFn = deps?.getImage ?? ((id: string) => imageRepository.getById(id));
+  const deleteFn = deps?.deleteImage ?? ((id: string) => imageRepository.delete(id));
+
+  try {
+    await saveFn(record);
+  } catch (err) {
+    throw normalizeIndexedDbError(err);
+  }
+
+  let readBack: RecipeImage | undefined;
+  try {
+    readBack = await getFn(record.id);
+  } catch (err) {
+    try {
+      await deleteFn(record.id);
+    } catch {
+      // ignore cleanup errors
+    }
+    throw normalizeIndexedDbError(err);
+  }
+
+  if (
+    !readBack ||
+    !(readBack.blob instanceof Blob) ||
+    readBack.blob.size === 0 ||
+    readBack.blob.size !== record.blob.size
+  ) {
+    try {
+      await deleteFn(record.id);
+    } catch {
+      // ignore cleanup errors
+    }
+    throw new Error(
+      'Không thể xác nhận ảnh đã được lưu và đọc lại từ bộ nhớ thiết bị (IndexedDB).'
+    );
+  }
+
+  // Confirm stored Blob payload is actually readable from IndexedDB
+  try {
+    const probe = await readBack.blob.slice(0, Math.min(8, readBack.blob.size)).arrayBuffer();
+    if (probe.byteLength === 0) {
+      throw new Error('empty');
+    }
+  } catch {
+    try {
+      await deleteFn(record.id);
+    } catch {
+      // ignore cleanup errors
+    }
+    throw new Error(
+      'Dữ liệu ảnh trong IndexedDB không thể đọc lại sau khi ghi. Vui lòng thử chọn lại ảnh.'
+    );
+  }
+
+  return readBack;
+}
+
 export const imageService = {
   async processAndStoreImages(
     files: File[],
     recipeId: string,
     role: ImageRole,
-    existingCount: number
+    existingCount: number,
+    deps?: ImageStorageDependencies
   ): Promise<{ saved: RecipeImage[]; errors: ImageValidationError[] }> {
     const saved: RecipeImage[] = [];
     const errors: ImageValidationError[] = [];
+    const decodeFn = deps?.decodeImage ?? decodeImageDimensions;
+    const compressFn = deps?.compressImage ?? maybeCompressBlob;
 
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
@@ -168,6 +301,14 @@ export const imageService = {
         continue;
       }
 
+      if (file.size === 0) {
+        errors.push({
+          fileName: file.name,
+          reason: 'Tệp ảnh bị rỗng, không có dữ liệu để lưu.',
+        });
+        continue;
+      }
+
       if (file.size > MAX_IMAGE_INPUT_BYTES) {
         errors.push({
           fileName: file.name,
@@ -176,30 +317,29 @@ export const imageService = {
         continue;
       }
 
-      let finalBlob: Blob = file;
+      let finalBlob: Blob;
       let finalMime = file.type || 'image/jpeg';
       let width = 0;
       let height = 0;
 
       try {
-        const decoded = await decodeImageDimensions(file);
+        await verifyImageBytesLookValid(file, file.name, finalMime);
+        const decoded = await decodeFn(file);
         width = decoded.width;
         height = decoded.height;
-        if (decoded.image) {
-          const processed = await maybeCompressBlob(
-            file,
-            finalMime,
-            file.name,
-            width,
-            height,
-            decoded.image
-          );
-          finalBlob = processed.blob;
-          finalMime = processed.mimeType;
-          width = processed.width;
-          height = processed.height;
-        }
-      } catch {
+        const processed = await compressFn(
+          file,
+          finalMime,
+          file.name,
+          width,
+          height,
+          decoded.image
+        );
+        finalBlob = processed.blob;
+        finalMime = processed.mimeType;
+        width = processed.width;
+        height = processed.height;
+      } catch (err) {
         const isHeic =
           file.type.toLowerCase().includes('heic') ||
           file.type.toLowerCase().includes('heif') ||
@@ -214,7 +354,10 @@ export const imageService = {
         }
         errors.push({
           fileName: file.name,
-          reason: 'Không thể đọc dữ liệu ảnh. Tệp có thể bị hỏng.',
+          reason:
+            err instanceof Error && err.message
+              ? err.message
+              : 'Không thể đọc dữ liệu ảnh. Tệp có thể bị hỏng.',
         });
         continue;
       }
@@ -235,8 +378,18 @@ export const imageService = {
         createdAt: new Date().toISOString(),
       };
 
-      await imageRepository.save(imageRecord);
-      saved.push(imageRecord);
+      try {
+        const verifiedRecord = await persistAndVerifyImageRecord(imageRecord, deps);
+        saved.push(verifiedRecord);
+      } catch (err) {
+        errors.push({
+          fileName: file.name,
+          reason:
+            err instanceof Error && err.message
+              ? err.message
+              : 'Không thể lưu ảnh vào bộ nhớ thiết bị (IndexedDB).',
+        });
+      }
     }
 
     return { saved, errors };
@@ -252,8 +405,12 @@ export const imageService = {
       sourceUrl: string;
       sourceType?: ImageSourceType;
       attribution?: ImageAttributionMetadata | null;
-    }
+    },
+    deps?: ImageStorageDependencies
   ): Promise<RecipeImage> {
+    if (blob.size === 0) {
+      throw new Error('Ảnh tải về bị rỗng.');
+    }
     if (blob.size > MAX_IMAGE_INPUT_BYTES) {
       throw new Error('Kích thước ảnh tải về vượt quá giới hạn lưu trữ.');
     }
@@ -263,36 +420,29 @@ export const imageService = {
       throw new Error('Định dạng ảnh tải về không được hỗ trợ.');
     }
 
-    const decoded = await decodeImageDimensions(blob);
-    let finalBlob = blob;
-    let finalMime = mime;
-    let width = decoded.width;
-    let height = decoded.height;
+    const decodeFn = deps?.decodeImage ?? decodeImageDimensions;
+    const compressFn = deps?.compressImage ?? maybeCompressBlob;
 
-    if (decoded.image) {
-      const processed = await maybeCompressBlob(
-        blob,
-        mime,
-        options.fileName,
-        width,
-        height,
-        decoded.image
-      );
-      finalBlob = processed.blob;
-      finalMime = processed.mimeType;
-      width = processed.width;
-      height = processed.height;
-    }
+    await verifyImageBytesLookValid(blob, options.fileName, mime);
+    const decoded = await decodeFn(blob);
+    const processed = await compressFn(
+      blob,
+      mime,
+      options.fileName,
+      decoded.width,
+      decoded.height,
+      decoded.image
+    );
 
     const imageRecord: RecipeImage = {
       id: generateId('img'),
       recipeId: options.recipeId,
-      blob: finalBlob,
-      mimeType: finalMime,
+      blob: processed.blob,
+      mimeType: processed.mimeType,
       fileName: options.fileName,
-      size: finalBlob.size,
-      width,
-      height,
+      size: processed.blob.size,
+      width: processed.width,
+      height: processed.height,
       role: options.role,
       order: options.order,
       sourceType: options.sourceType || 'external_import',
@@ -301,8 +451,7 @@ export const imageService = {
       createdAt: new Date().toISOString(),
     };
 
-    await imageRepository.save(imageRecord);
-    return imageRecord;
+    return persistAndVerifyImageRecord(imageRecord, deps);
   },
 
   async deleteImageIfUnused(
