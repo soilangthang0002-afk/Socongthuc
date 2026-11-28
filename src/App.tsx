@@ -286,6 +286,28 @@ export default function App() {
     }
   };
 
+  const handleSaveScaledRecipeCopy = async (
+    sourceRecipe: Recipe,
+    options: {
+      newVietnameseName: string;
+      adjustedYieldValue?: number | null;
+      adjustedYieldLabel?: string | null;
+      ingredientOverrides: Array<{
+        sourceIngredientId: string;
+        quantity: string;
+        unit: string;
+      }>;
+    }
+  ) => {
+    setActionError(null);
+    const created = await recipeService.saveScaledCopyFromRecipe(
+      sourceRecipe.id,
+      options
+    );
+    setRecipes((prev) => [created, ...prev]);
+    setScreen({ type: 'detail', recipeId: created.id });
+  };
+
   const handleToggleFavorite = async (recipe: Recipe) => {
     const updated = await recipeRepository.toggleFavorite(recipe.id);
     if (updated) {
@@ -667,6 +689,7 @@ export default function App() {
           onBack={() => setScreen({ type: 'tab' })}
           onEdit={(r) => void handleEditRecipe(r)}
           onDuplicate={handleDuplicateRecipe}
+          onSaveScaledCopy={handleSaveScaledRecipeCopy}
           onToggleFavorite={(r) => void handleToggleFavorite(r)}
           onSoftDelete={(r) => void handleSoftDelete(r)}
           onRestore={(r) => void handleRestoreRecipe(r)}

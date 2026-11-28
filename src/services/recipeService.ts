@@ -440,106 +440,27 @@ export const recipeService = {
    * and independent cloned RecipeImage Blobs inside one atomic IndexedDB transaction.
    */
   async duplicateRecipe(recipeId: string): Promise<Recipe> {
-    const now = new Date().toISOString();
-    const newRecipeId = generateId('rec');
+    return createRecipeCopyInIndexedDb(recipeId, {});
+  },
 
-    return runWriteTransaction([STORES.RECIPES, STORES.RECIPE_IMAGES], async (tx) => {
-      const recipeStore = tx.objectStore(STORES.RECIPES);
-      const imgStore = tx.objectStore(STORES.RECIPE_IMAGES);
-
-      const source = await reqToPromise<Recipe | undefined>(recipeStore.get(recipeId));
-      if (!source) {
-        throw new Error('Không tìm thấy công thức gốc để nhân bản.');
-      }
-
-      const sourceImageIds = Array.from(
-        new Set([
-          ...(source.coverImageId ? [source.coverImageId] : []),
-          ...(source.imageIds || []),
-          ...(source.steps || [])
-            .map((s) => s.imageId)
-            .filter((id): id is string => Boolean(id)),
-        ])
-      );
-
-      const imageIdMap = new Map<string, string>();
-      const imgWriteOps: Promise<unknown>[] = [];
-      for (const oldImgId of sourceImageIds) {
-        const oldImg = await reqToPromise<RecipeImage | undefined>(imgStore.get(oldImgId));
-        if (oldImg) {
-          const newImgId = generateId('img');
-          imageIdMap.set(oldImgId, newImgId);
-          const clonedImg: RecipeImage = sanitizeForIndexedDb({
-            ...oldImg,
-            id: newImgId,
-            recipeId: newRecipeId,
-            createdAt: now,
-          });
-          imgWriteOps.push(reqToPromise(imgStore.put(clonedImg)));
-        }
-      }
-      if (imgWriteOps.length > 0) {
-        await Promise.all(imgWriteOps);
-      }
-
-      const groupIdMap = new Map<string, string>();
-      const clonedGroups = (source.ingredientGroups || []).map((grp, idx) => {
-        const newGrpId = generateId('grp');
-        groupIdMap.set(grp.id, newGrpId);
-        return {
-          ...grp,
-          id: newGrpId,
-          order: idx + 1,
-        };
-      });
-
-      const clonedIngredients = (source.ingredients || []).map((ing, idx) => ({
-        ...ing,
-        id: generateId('ing'),
-        groupId: ing.groupId ? (groupIdMap.get(ing.groupId) ?? null) : null,
-        order: idx + 1,
-      }));
-
-      const clonedSteps = (source.steps || []).map((st, idx) => ({
-        ...st,
-        id: generateId('step'),
-        imageId: st.imageId ? (imageIdMap.get(st.imageId) ?? null) : null,
-        order: idx + 1,
-      }));
-
-      const clonedImageIds = (source.imageIds || [])
-        .map((id) => imageIdMap.get(id))
-        .filter((id): id is string => Boolean(id));
-
-      const clonedCoverId = source.coverImageId
-        ? (imageIdMap.get(source.coverImageId) ?? clonedImageIds[0] ?? null)
-        : (clonedImageIds[0] ?? null);
-
-      const duplicated: Recipe = sanitizeForIndexedDb({
-        ...source,
-        id: newRecipeId,
-        schemaVersion: SCHEMA_VERSION,
-        vietnameseName: `${source.vietnameseName} (Bản sao)`,
-        coverImageId: clonedCoverId,
-        imageIds: clonedImageIds,
-        yield: source.yield ? { ...source.yield } : null,
-        ingredientGroups: clonedGroups,
-        ingredients: clonedIngredients,
-        steps: clonedSteps,
-        source: { ...source.source },
-        favorite: false,
-        status: 'active',
-        isSample: false,
-        createdAt: now,
-        updatedAt: now,
-        deletedAt: null,
-        reviewStatus: 'saved',
-        fieldProvenance: source.fieldProvenance ? { ...source.fieldProvenance } : {},
-      });
-
-      await reqToPromise(recipeStore.put(duplicated));
-      return duplicated;
-    });
+  /**
+   * Saves a scaled-by-ingredient version as a brand-new active recipe with independent
+   * cloned images and adjusted quantities, leaving the original recipe untouched.
+   */
+  async saveScaledCopyFromRecipe(
+    sourceRecipeId: string,
+    options: {
+      newVietnameseName?: string;
+      adjustedYieldValue?: number | null;
+      adjustedYieldLabel?: string | null;
+      ingredientOverrides: Array<{
+        sourceIngredientId: string;
+        quantity: string;
+        unit: string;
+      }>;
+    }
+  ): Promise<Recipe> {
+    return createRecipeCopyInIndexedDb(sourceRecipeId, options);
   },
 
   async findMissingImageIds(recipe: Recipe): Promise<string[]> {
@@ -570,3 +491,169 @@ export const recipeService = {
     return fallback ? fallback.id : 'food_khac';
   },
 };
+
+export interface ScaledCopyOptions {
+  newVietnameseName?: string;
+  adjustedYieldValue?: number | null;
+  adjustedYieldLabel?: string | null;
+  ingredientOverrides?: Array<{
+    sourceIngredientId: string;
+    quantity: string;
+    unit: string;
+  }>;
+}
+
+export function buildScaledRecipeCopyPayload(
+  source: Recipe,
+  newRecipeId: string,
+  imageIdMap: Map<string, string>,
+  options: ScaledCopyOptions = {},
+  now = new Date().toISOString()
+): Recipe {
+  const groupIdMap = new Map<string, string>();
+  const clonedGroups = (source.ingredientGroups || []).map((grp, idx) => {
+    const newGrpId = generateId('grp');
+    groupIdMap.set(grp.id, newGrpId);
+    return {
+      ...grp,
+      id: newGrpId,
+      order: idx + 1,
+    };
+  });
+
+  const overrideMap = new Map(
+    (options.ingredientOverrides || []).map((ov) => [ov.sourceIngredientId, ov])
+  );
+
+  const clonedIngredients = (source.ingredients || []).map((ing, idx) => {
+    const ov = overrideMap.get(ing.id);
+    const hasOverride = Boolean(
+      ov && (ov.quantity !== ing.quantity || ov.unit !== ing.unit)
+    );
+    return {
+      ...ing,
+      id: generateId('ing'),
+      groupId: ing.groupId ? (groupIdMap.get(ing.groupId) ?? null) : null,
+      quantity: ov ? ov.quantity : ing.quantity,
+      unit: ov ? ov.unit : ing.unit,
+      userEdited: hasOverride ? true : ing.userEdited,
+      provenance: hasOverride ? ('manually_corrected' as const) : ing.provenance,
+      order: idx + 1,
+    };
+  });
+
+  const clonedSteps = (source.steps || []).map((st, idx) => ({
+    ...st,
+    id: generateId('step'),
+    imageId: st.imageId ? (imageIdMap.get(st.imageId) ?? null) : null,
+    order: idx + 1,
+  }));
+
+  const clonedImageIds = (source.imageIds || [])
+    .map((id) => imageIdMap.get(id))
+    .filter((id): id is string => Boolean(id));
+
+  const clonedCoverId = source.coverImageId
+    ? (imageIdMap.get(source.coverImageId) ?? clonedImageIds[0] ?? null)
+    : (clonedImageIds[0] ?? null);
+
+  const defaultSuffix = options.ingredientOverrides ? 'Điều chỉnh nguyên liệu' : 'Bản sao';
+  const nextName =
+    options.newVietnameseName?.trim() || `${source.vietnameseName} (${defaultSuffix})`;
+
+  let nextYield = source.yield ? { ...source.yield } : null;
+  if (
+    nextYield &&
+    typeof options.adjustedYieldValue === 'number' &&
+    Number.isFinite(options.adjustedYieldValue) &&
+    options.adjustedYieldValue > 0
+  ) {
+    nextYield = {
+      ...nextYield,
+      value: options.adjustedYieldValue,
+      label: options.adjustedYieldLabel || nextYield.label,
+    };
+  }
+
+  return sanitizeForIndexedDb({
+    ...source,
+    id: newRecipeId,
+    schemaVersion: SCHEMA_VERSION,
+    vietnameseName: nextName,
+    coverImageId: clonedCoverId,
+    imageIds: clonedImageIds,
+    yield: nextYield,
+    ingredientGroups: clonedGroups,
+    ingredients: clonedIngredients,
+    steps: clonedSteps,
+    source: { ...source.source },
+    favorite: false,
+    status: 'active',
+    isSample: false,
+    createdAt: now,
+    updatedAt: now,
+    deletedAt: null,
+    reviewStatus: 'saved',
+    fieldProvenance: source.fieldProvenance ? { ...source.fieldProvenance } : {},
+  });
+}
+
+async function createRecipeCopyInIndexedDb(
+  sourceRecipeId: string,
+  options: ScaledCopyOptions
+): Promise<Recipe> {
+  const now = new Date().toISOString();
+  const newRecipeId = generateId('rec');
+
+  return runWriteTransaction([STORES.RECIPES, STORES.RECIPE_IMAGES], async (tx) => {
+    const recipeStore = tx.objectStore(STORES.RECIPES);
+    const imgStore = tx.objectStore(STORES.RECIPE_IMAGES);
+
+    const source = await reqToPromise<Recipe | undefined>(recipeStore.get(sourceRecipeId));
+    if (!source) {
+      throw new Error('Không tìm thấy công thức gốc để tạo bản sao.');
+    }
+
+    const sourceImageIds = Array.from(
+      new Set([
+        ...(source.coverImageId ? [source.coverImageId] : []),
+        ...(source.imageIds || []),
+        ...(source.steps || [])
+          .map((s) => s.imageId)
+          .filter((id): id is string => Boolean(id)),
+      ])
+    );
+
+    const imageIdMap = new Map<string, string>();
+    const imgWriteOps: Promise<unknown>[] = [];
+    for (const oldImgId of sourceImageIds) {
+      const oldImg = await reqToPromise<RecipeImage | undefined>(imgStore.get(oldImgId));
+      if (oldImg) {
+        const newImgId = generateId('img');
+        imageIdMap.set(oldImgId, newImgId);
+        const clonedImg: RecipeImage = sanitizeForIndexedDb({
+          ...oldImg,
+          id: newImgId,
+          recipeId: newRecipeId,
+          createdAt: now,
+        });
+        imgWriteOps.push(reqToPromise(imgStore.put(clonedImg)));
+      }
+    }
+    if (imgWriteOps.length > 0) {
+      await Promise.all(imgWriteOps);
+    }
+
+    const copied = buildScaledRecipeCopyPayload(
+      source,
+      newRecipeId,
+      imageIdMap,
+      options,
+      now
+    );
+
+    await reqToPromise(recipeStore.put(copied));
+    return copied;
+  });
+}
+

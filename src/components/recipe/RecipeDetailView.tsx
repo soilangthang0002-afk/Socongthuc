@@ -11,12 +11,17 @@ import {
   Plus,
   Printer,
   RotateCcw,
+  Scale,
   ShoppingBag,
   Trash2,
   X,
 } from 'lucide-react';
 import { imageRepository } from '../../repositories/imageRepository';
 import { recipeService } from '../../services/recipeService';
+import {
+  IngredientScaledItemResult,
+  ScaleByIngredientResult,
+} from '../../services/scaling/ingredientScalingService';
 import { formatScalarQuantity } from '../../services/scaling/quantityFormatter';
 import {
   ScaledIngredientResult,
@@ -38,6 +43,10 @@ import {
 } from '../../types/recipe';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { RecipeImageView } from '../common/RecipeImageView';
+import {
+  SavedIngredientCalculatorSession,
+  ScaleByIngredientModal,
+} from './ScaleByIngredientModal';
 
 const PROVENANCE_LABELS: Record<Provenance, string> = {
   user_entered: 'Người dùng nhập thủ công',
@@ -96,6 +105,19 @@ interface RecipeDetailViewProps {
   onBack: () => void;
   onEdit: (recipe: Recipe) => void;
   onDuplicate?: (recipe: Recipe) => Promise<void> | void;
+  onSaveScaledCopy?: (
+    recipe: Recipe,
+    options: {
+      newVietnameseName: string;
+      adjustedYieldValue?: number | null;
+      adjustedYieldLabel?: string | null;
+      ingredientOverrides: Array<{
+        sourceIngredientId: string;
+        quantity: string;
+        unit: string;
+      }>;
+    }
+  ) => Promise<void>;
   onToggleFavorite: (recipe: Recipe) => void;
   onSoftDelete: (recipe: Recipe) => void;
   onRestore: (recipe: Recipe) => void;
@@ -113,6 +135,7 @@ export function RecipeDetailView({
   onBack,
   onEdit,
   onDuplicate,
+  onSaveScaledCopy,
   onToggleFavorite,
   onSoftDelete,
   onRestore,
@@ -144,6 +167,11 @@ export function RecipeDetailView({
   const [unitOverrides, setUnitOverrides] = useState<Record<string, string>>({});
   const [confirmedUsCupIds, setConfirmedUsCupIds] = useState<Record<string, boolean>>({});
 
+  // Phase 17 independent scale-by-available-ingredient session state
+  const [ingredientScaleModalOpen, setIngredientScaleModalOpen] = useState(false);
+  const [activeIngredientSession, setActiveIngredientSession] =
+    useState<SavedIngredientCalculatorSession | null>(null);
+
   // Reset ephemeral scaling/conversion state whenever recipe changes or updates
   useEffect(() => {
     const nextVal =
@@ -158,6 +186,8 @@ export function RecipeDetailView({
     setYieldInputError(null);
     setUnitOverrides({});
     setConfirmedUsCupIds({});
+    setIngredientScaleModalOpen(false);
+    setActiveIngredientSession(null);
   }, [recipe.id, recipe.updatedAt, recipe.yield?.value, recipe.yield?.unit, recipe.mainCategory]);
 
   useEffect(() => {
@@ -330,15 +360,45 @@ export function RecipeDetailView({
     return list;
   })();
 
+  const activeIngredientItemsById = activeIngredientSession?.result.itemsById;
+  const effectiveFactor = activeIngredientSession
+    ? activeIngredientSession.result.scaleFactor
+    : scalingResult.scaleFactor;
+  const effectiveScaledIngredientsById: Record<string, ScaledIngredientResult> =
+    activeIngredientItemsById || scalingResult.ingredientsById;
+  const effectiveIsScaled = activeIngredientSession
+    ? activeIngredientSession.result.hasValidCalculation ||
+      Object.keys(activeIngredientSession.manualEdits).length > 0
+    : scalingResult.isModifiedFromOriginal || Object.keys(unitOverrides).length > 0;
+
   const handleAddShopping = async () => {
     await onAddToShoppingList(
       recipe,
-      scalingResult.scaleFactor,
-      scalingResult.ingredientsById,
-      scalingResult.isModifiedFromOriginal || Object.keys(unitOverrides).length > 0
+      effectiveFactor,
+      effectiveScaledIngredientsById,
+      effectiveIsScaled
     );
     setShoppingAddedFeedback(true);
     window.setTimeout(() => setShoppingAddedFeedback(false), 2500);
+  };
+
+  const handleSaveIngredientScaledCopy = async (
+    newName: string,
+    result: ScaleByIngredientResult
+  ) => {
+    if (!onSaveScaledCopy) return;
+    await onSaveScaledCopy(recipe, {
+      newVietnameseName: newName,
+      adjustedYieldValue: result.adjustedYieldValue,
+      adjustedYieldLabel: result.adjustedYieldLabel,
+      ingredientOverrides: result.items.map((item) => ({
+        sourceIngredientId: item.ingredientId,
+        quantity: item.displayQuantity,
+        unit: item.displayUnit,
+      })),
+    });
+    setIngredientScaleModalOpen(false);
+    setActiveIngredientSession(null);
   };
 
   const formatDate = (iso: string) => {
@@ -588,7 +648,7 @@ export function RecipeDetailView({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-semibold">Nguyên liệu</h2>
 
-            {recipe.ingredients.length > 0 && (
+            {recipe.ingredients.length > 0 && !activeIngredientSession && (
               <button
                 type="button"
                 onClick={() => setShowUnitConversion((v) => !v)}
@@ -604,125 +664,189 @@ export function RecipeDetailView({
             )}
           </div>
 
-          {/* Recipe Scaling Controls (Food servings / Beverage & Sauce yield) */}
-          <div className="no-print rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] p-3.5 space-y-3">
-            {!scalingResult.canScaleYield ? (
-              <div className="text-xs text-[#5C615E] dark:text-[#A4A9A5] flex items-start gap-2">
-                <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                <p>{scalingResult.yieldValidationMessage}</p>
-              </div>
-            ) : (
-              <>
-                <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
-                  <span className="font-medium text-[#1A1C1B] dark:text-[#F2F1EC]">
-                    {recipe.mainCategory === 'food'
-                      ? 'Điều chỉnh khẩu phần'
-                      : 'Điều chỉnh sản lượng mong muốn'}
-                  </span>
-                  <span className="text-[#5C615E] dark:text-[#A4A9A5] tabular-nums">
-                    Gốc:{' '}
-                    {recipe.yield?.label ||
-                      `${baseYieldValue} ${formatYieldUnitLabel(baseYieldUnit)}`}
-                  </span>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleStepYield(-1)}
-                    className="min-w-[44px] min-h-[44px] rounded-xl bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] flex items-center justify-center hover:bg-[#F3F2EE] dark:hover:bg-[#232725]"
-                    aria-label="Giảm khẩu phần hoặc sản lượng"
-                  >
-                    <Minus className="w-4 h-4" />
-                  </button>
-
-                  <div className="flex-1 min-w-[110px] flex items-center gap-1.5">
-                    <input
-                      type="text"
-                      inputMode="decimal"
-                      aria-label={
-                        recipe.mainCategory === 'food'
-                          ? 'Số khẩu phần hiện tại'
-                          : 'Sản lượng mong muốn'
-                      }
-                      value={yieldInputText}
-                      onChange={(e) => handleYieldTextChange(e.target.value)}
-                      className={`w-full min-h-[44px] px-3 py-2 rounded-xl bg-white dark:bg-[#1A1D1B] border text-sm font-semibold text-center tabular-nums focus:outline-none ${
-                        yieldInputError
-                          ? 'border-red-500 text-red-700 dark:text-red-300'
-                          : 'border-[#E6E4DD] dark:border-[#2A2F2C] focus:border-[#2F5D50]'
-                      }`}
-                    />
-
-                    {compatibleYieldUnits.length > 0 ? (
-                      <select
-                        aria-label="Đơn vị sản lượng"
-                        value={targetYieldUnit}
-                        onChange={(e) => handleYieldUnitChange(e.target.value)}
-                        className="min-h-[44px] px-2.5 py-2 rounded-xl bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs font-medium focus:outline-none focus:border-[#2F5D50]"
-                      >
-                        {compatibleYieldUnits.map((u) => (
-                          <option key={u} value={u}>
-                            {formatYieldUnitLabel(u)}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <span className="text-xs font-medium text-[#5C615E] dark:text-[#A4A9A5] whitespace-nowrap px-1">
-                        {formatYieldUnitLabel(targetYieldUnit)}
-                      </span>
-                    )}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => handleStepYield(1)}
-                    className="min-w-[44px] min-h-[44px] rounded-xl bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] flex items-center justify-center hover:bg-[#F3F2EE] dark:hover:bg-[#232725]"
-                    aria-label="Tăng khẩu phần hoặc sản lượng"
-                  >
-                    <Plus className="w-4 h-4" />
-                  </button>
-                </div>
-
-                {yieldInputError && (
-                  <p role="alert" className="text-xs text-red-600 dark:text-red-400">
-                    {yieldInputError}
+          {activeIngredientSession ? (
+            <div className="no-print rounded-xl bg-[#EBF2EF] dark:bg-[#21352E] border border-[#C9DED5] dark:border-[#2E4D42] p-3.5 space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div className="space-y-0.5 text-xs text-[#1D3E35] dark:text-[#D5ECE4]">
+                  <p className="font-semibold">
+                    Đang hiển thị theo nguyên liệu có sẵn
                   </p>
-                )}
-
-                {scalingResult.isModifiedFromOriginal && (
-                  <div className="pt-1 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6E4DD] dark:border-[#2A2F2C]">
-                    <p className="text-xs text-[#2F5D50] dark:text-[#7AC4AE] tabular-nums">
-                      Định lượng đã điều chỉnh (×
-                      {scalingResult.scaleFactor.toFixed(2).replace(/\.?0+$/, '')}) · dữ liệu gốc được giữ nguyên.
+                  {activeIngredientSession.result.percentChangeSummary && (
+                    <p className="tabular-nums">
+                      {activeIngredientSession.result.percentChangeSummary}
                     </p>
-                  </div>
-                )}
+                  )}
+                  {activeIngredientSession.result.adjustedYieldLabel && (
+                    <p className="tabular-nums text-[#2F5D50] dark:text-[#98D5C2]">
+                      Sản lượng ước tính: {activeIngredientSession.result.adjustedYieldLabel}
+                    </p>
+                  )}
+                </div>
+              </div>
 
-                {showResetButton && (
+              {activeIngredientSession.result.seasoningNote && (
+                <div
+                  role="note"
+                  className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/50 text-[11px] text-amber-900 dark:text-amber-200 flex items-start gap-2"
+                >
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                  <p>{activeIngredientSession.result.seasoningNote}</p>
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                <button
+                  type="button"
+                  onClick={() => setIngredientScaleModalOpen(true)}
+                  className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#2F5D50] dark:bg-[#4E9A84] text-white dark:text-[#121413] text-xs font-medium inline-flex items-center gap-1.5"
+                >
+                  <Scale className="w-3.5 h-3.5" />
+                  <span>Chỉnh lại nguyên liệu có sẵn</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveIngredientSession(null)}
+                  className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white dark:bg-[#1A1D1B] border border-[#C9DED5] dark:border-[#2E4D42] text-xs font-medium inline-flex items-center gap-1.5"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Quay lại công thức gốc</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            /* Recipe Scaling Controls (Food servings / Beverage & Sauce yield) */
+            <div className="no-print rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] p-3.5 space-y-3">
+              {!scalingResult.canScaleYield ? (
+                <div className="text-xs text-[#5C615E] dark:text-[#A4A9A5] flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                  <p>{scalingResult.yieldValidationMessage}</p>
+                </div>
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
+                    <span className="font-medium text-[#1A1C1B] dark:text-[#F2F1EC]">
+                      {recipe.mainCategory === 'food'
+                        ? 'Điều chỉnh khẩu phần'
+                        : 'Điều chỉnh sản lượng mong muốn'}
+                    </span>
+                    <span className="text-[#5C615E] dark:text-[#A4A9A5] tabular-nums">
+                      Gốc:{' '}
+                      {recipe.yield?.label ||
+                        `${baseYieldValue} ${formatYieldUnitLabel(baseYieldUnit)}`}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleStepYield(-1)}
+                      className="min-w-[44px] min-h-[44px] rounded-xl bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] flex items-center justify-center hover:bg-[#F3F2EE] dark:hover:bg-[#232725]"
+                      aria-label="Giảm khẩu phần hoặc sản lượng"
+                    >
+                      <Minus className="w-4 h-4" />
+                    </button>
+
+                    <div className="flex-1 min-w-[110px] flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        aria-label={
+                          recipe.mainCategory === 'food'
+                            ? 'Số khẩu phần hiện tại'
+                            : 'Sản lượng mong muốn'
+                        }
+                        value={yieldInputText}
+                        onChange={(e) => handleYieldTextChange(e.target.value)}
+                        className={`w-full min-h-[44px] px-3 py-2 rounded-xl bg-white dark:bg-[#1A1D1B] border text-sm font-semibold text-center tabular-nums focus:outline-none ${
+                          yieldInputError
+                            ? 'border-red-500 text-red-700 dark:text-red-300'
+                            : 'border-[#E6E4DD] dark:border-[#2A2F2C] focus:border-[#2F5D50]'
+                        }`}
+                      />
+
+                      {compatibleYieldUnits.length > 0 ? (
+                        <select
+                          aria-label="Đơn vị sản lượng"
+                          value={targetYieldUnit}
+                          onChange={(e) => handleYieldUnitChange(e.target.value)}
+                          className="min-h-[44px] px-2.5 py-2 rounded-xl bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs font-medium focus:outline-none focus:border-[#2F5D50]"
+                        >
+                          {compatibleYieldUnits.map((u) => (
+                            <option key={u} value={u}>
+                              {formatYieldUnitLabel(u)}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <span className="text-xs font-medium text-[#5C615E] dark:text-[#A4A9A5] whitespace-nowrap px-1">
+                          {formatYieldUnitLabel(targetYieldUnit)}
+                        </span>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleStepYield(1)}
+                      className="min-w-[44px] min-h-[44px] rounded-xl bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] flex items-center justify-center hover:bg-[#F3F2EE] dark:hover:bg-[#232725]"
+                      aria-label="Tăng khẩu phần hoặc sản lượng"
+                    >
+                      <Plus className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  {yieldInputError && (
+                    <p role="alert" className="text-xs text-red-600 dark:text-red-400">
+                      {yieldInputError}
+                    </p>
+                  )}
+
+                  {scalingResult.isModifiedFromOriginal && (
+                    <div className="pt-1 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6E4DD] dark:border-[#2A2F2C]">
+                      <p className="text-xs text-[#2F5D50] dark:text-[#7AC4AE] tabular-nums">
+                        Định lượng đã điều chỉnh (×
+                        {scalingResult.scaleFactor.toFixed(2).replace(/\.?0+$/, '')}) · dữ liệu gốc được giữ nguyên.
+                      </p>
+                    </div>
+                  )}
+
+                  {showResetButton && (
+                    <button
+                      type="button"
+                      onClick={handleResetToOriginal}
+                      className="w-full min-h-[40px] px-3 py-1.5 rounded-xl bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] hover:bg-[#F3F2EE] dark:hover:bg-[#232725] text-xs font-medium inline-flex items-center justify-center gap-1.5"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>Khôi phục công thức gốc</span>
+                    </button>
+                  )}
+                </>
+              )}
+
+              {!scalingResult.canScaleYield && showResetButton && (
+                <button
+                  type="button"
+                  onClick={handleResetToOriginal}
+                  className="w-full min-h-[40px] px-3 py-1.5 rounded-xl bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] hover:bg-[#F3F2EE] dark:hover:bg-[#232725] text-xs font-medium inline-flex items-center justify-center gap-1.5"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Khôi phục công thức gốc</span>
+                </button>
+              )}
+
+              {recipe.ingredients.length > 0 && (
+                <div className="pt-2 border-t border-[#E6E4DD] dark:border-[#2A2F2C]">
                   <button
                     type="button"
-                    onClick={handleResetToOriginal}
-                    className="w-full min-h-[40px] px-3 py-1.5 rounded-xl bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] hover:bg-[#F3F2EE] dark:hover:bg-[#232725] text-xs font-medium inline-flex items-center justify-center gap-1.5"
+                    onClick={() => setIngredientScaleModalOpen(true)}
+                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-white dark:bg-[#1A1D1B] border border-[#2F5D50]/40 dark:border-[#4E9A84]/50 text-[#2F5D50] dark:text-[#7AC4AE] hover:bg-[#EBF2EF] dark:hover:bg-[#21352E] text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors"
                   >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    <span>Khôi phục công thức gốc</span>
+                    <Scale className="w-4 h-4" />
+                    <span>Tính theo nguyên liệu có sẵn</span>
                   </button>
-                )}
-              </>
-            )}
-
-            {!scalingResult.canScaleYield && showResetButton && (
-              <button
-                type="button"
-                onClick={handleResetToOriginal}
-                className="w-full min-h-[40px] px-3 py-1.5 rounded-xl bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] hover:bg-[#F3F2EE] dark:hover:bg-[#232725] text-xs font-medium inline-flex items-center justify-center gap-1.5"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Khôi phục công thức gốc</span>
-              </button>
-            )}
-          </div>
+                </div>
+              )}
+            </div>
+          )}
 
           {recipe.ingredients.length === 0 ? (
             <p className="text-sm text-[#5C615E] dark:text-[#A4A9A5]">
@@ -739,22 +863,31 @@ export function RecipeDetailView({
                       {grp.name}
                     </h3>
                     <ul className="divide-y divide-[#F0EFEA] dark:divide-[#242826]">
-                      {groupIngs.map((ing) => (
-                        <IngredientRow
-                          key={ing.id}
-                          ing={ing}
-                          scaled={scalingResult.ingredientsById[ing.id]}
-                          showUnitConversion={showUnitConversion}
-                          selectedTargetUnit={unitOverrides[ing.id] || ''}
-                          isUsCupConfirmed={Boolean(confirmedUsCupIds[ing.id])}
-                          onConfirmUsCup={() =>
-                            setConfirmedUsCupIds((prev) => ({ ...prev, [ing.id]: true }))
-                          }
-                          onChangeUnit={(nextUnit) =>
-                            handleUnitOverrideChange(ing.id, ing.unit, nextUnit)
-                          }
-                        />
-                      ))}
+                      {groupIngs.map((ing) => {
+                        const activeItem: IngredientScaledItemResult | undefined =
+                          activeIngredientItemsById?.[ing.id];
+                        return (
+                          <IngredientRow
+                            key={ing.id}
+                            ing={ing}
+                            scaled={
+                              activeItem || scalingResult.ingredientsById[ing.id]
+                            }
+                            activeIngredientItem={activeItem}
+                            showUnitConversion={
+                              showUnitConversion && !activeIngredientSession
+                            }
+                            selectedTargetUnit={unitOverrides[ing.id] || ''}
+                            isUsCupConfirmed={Boolean(confirmedUsCupIds[ing.id])}
+                            onConfirmUsCup={() =>
+                              setConfirmedUsCupIds((prev) => ({ ...prev, [ing.id]: true }))
+                            }
+                            onChangeUnit={(nextUnit) =>
+                              handleUnitOverrideChange(ing.id, ing.unit, nextUnit)
+                            }
+                          />
+                        );
+                      })}
                     </ul>
                   </div>
                 );
@@ -762,22 +895,29 @@ export function RecipeDetailView({
 
               {ungroupedIngredients.length > 0 && (
                 <ul className="divide-y divide-[#F0EFEA] dark:divide-[#242826]">
-                  {ungroupedIngredients.map((ing) => (
-                    <IngredientRow
-                      key={ing.id}
-                      ing={ing}
-                      scaled={scalingResult.ingredientsById[ing.id]}
-                      showUnitConversion={showUnitConversion}
-                      selectedTargetUnit={unitOverrides[ing.id] || ''}
-                      isUsCupConfirmed={Boolean(confirmedUsCupIds[ing.id])}
-                      onConfirmUsCup={() =>
-                        setConfirmedUsCupIds((prev) => ({ ...prev, [ing.id]: true }))
-                      }
-                      onChangeUnit={(nextUnit) =>
-                        handleUnitOverrideChange(ing.id, ing.unit, nextUnit)
-                      }
-                    />
-                  ))}
+                  {ungroupedIngredients.map((ing) => {
+                    const activeItem: IngredientScaledItemResult | undefined =
+                      activeIngredientItemsById?.[ing.id];
+                    return (
+                      <IngredientRow
+                        key={ing.id}
+                        ing={ing}
+                        scaled={activeItem || scalingResult.ingredientsById[ing.id]}
+                        activeIngredientItem={activeItem}
+                        showUnitConversion={
+                          showUnitConversion && !activeIngredientSession
+                        }
+                        selectedTargetUnit={unitOverrides[ing.id] || ''}
+                        isUsCupConfirmed={Boolean(confirmedUsCupIds[ing.id])}
+                        onConfirmUsCup={() =>
+                          setConfirmedUsCupIds((prev) => ({ ...prev, [ing.id]: true }))
+                        }
+                        onChangeUnit={(nextUnit) =>
+                          handleUnitOverrideChange(ing.id, ing.unit, nextUnit)
+                        }
+                      />
+                    );
+                  })}
                 </ul>
               )}
             </div>
@@ -798,9 +938,11 @@ export function RecipeDetailView({
                 <>
                   <ShoppingBag className="w-4 h-4" />
                   <span>
-                    {scalingResult.isModifiedFromOriginal
-                      ? `Thêm vào danh sách mua sắm (định lượng ×${scalingResult.scaleFactor.toFixed(2).replace(/\.?0+$/, '')})`
-                      : 'Thêm vào danh sách mua sắm'}
+                    {activeIngredientSession
+                      ? 'Thêm vào danh sách mua sắm (theo nguyên liệu có sẵn)'
+                      : scalingResult.isModifiedFromOriginal
+                        ? `Thêm vào danh sách mua sắm (định lượng ×${scalingResult.scaleFactor.toFixed(2).replace(/\.?0+$/, '')})`
+                        : 'Thêm vào danh sách mua sắm'}
                   </span>
                 </>
               )}
@@ -1023,6 +1165,21 @@ export function RecipeDetailView({
           </div>
         </div>
       )}
+      <ScaleByIngredientModal
+        open={ingredientScaleModalOpen}
+        recipe={recipe}
+        initialSession={activeIngredientSession}
+        onDismiss={() => setIngredientScaleModalOpen(false)}
+        onReturnToOriginal={() => {
+          setActiveIngredientSession(null);
+          setIngredientScaleModalOpen(false);
+        }}
+        onContinueCooking={(session) => {
+          setActiveIngredientSession(session);
+          setIngredientScaleModalOpen(false);
+        }}
+        onSaveAsNewRecipe={handleSaveIngredientScaledCopy}
+      />
     </article>
   );
 }
@@ -1030,6 +1187,7 @@ export function RecipeDetailView({
 function IngredientRow({
   ing,
   scaled,
+  activeIngredientItem,
   showUnitConversion,
   selectedTargetUnit,
   isUsCupConfirmed,
@@ -1038,6 +1196,7 @@ function IngredientRow({
 }: {
   ing: Recipe['ingredients'][number];
   scaled?: ScaledIngredientResult;
+  activeIngredientItem?: IngredientScaledItemResult;
   showUnitConversion: boolean;
   selectedTargetUnit: string;
   isUsCupConfirmed: boolean;
@@ -1070,6 +1229,16 @@ function IngredientRow({
             {ing.optional && (
               <span className="ml-1.5 text-xs font-normal text-[#5C615E] dark:text-[#A4A9A5]">
                 (tùy chọn)
+              </span>
+            )}
+            {activeIngredientItem?.isStrongSeasoning && (
+              <span className="ml-1.5 text-[11px] font-medium px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-900/50">
+                Gia vị đậm
+              </span>
+            )}
+            {activeIngredientItem?.wasManuallyEdited && (
+              <span className="ml-1.5 text-[11px] font-medium px-1.5 py-0.5 rounded bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-900/50">
+                Đã sửa tay
               </span>
             )}
           </p>
