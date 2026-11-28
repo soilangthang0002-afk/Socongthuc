@@ -2,6 +2,7 @@ import { reqToPromise, runReadTransaction, runWriteTransaction, STORES } from '.
 import {
   Draft,
   Ingredient,
+  IngredientRole,
   Provenance,
   Recipe,
   ReviewStatus,
@@ -21,6 +22,13 @@ export interface MigrationReport {
 function isValidIso(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0 && !Number.isNaN(Date.parse(value));
 }
+
+const VALID_INGREDIENT_ROLES = new Set<IngredientRole>([
+  'main',
+  'secondary',
+  'seasoning',
+  'liquid',
+]);
 
 function normalizeIngredient(raw: Partial<Ingredient>, index: number): {
   value: Ingredient;
@@ -52,6 +60,16 @@ function normalizeIngredient(raw: Partial<Ingredient>, index: number): {
     userEdited: typeof raw.userEdited === 'boolean' ? raw.userEdited : provenance === 'user_entered',
     order,
   };
+
+  if (raw.role && VALID_INGREDIENT_ROLES.has(raw.role)) {
+    normalized.role = raw.role;
+  }
+  if (typeof raw.includeInMainTotal === 'boolean') {
+    normalized.includeInMainTotal = raw.includeInMainTotal;
+  }
+  if (typeof raw.excludedFromScaling === 'boolean') {
+    normalized.excludedFromScaling = raw.excludedFromScaling;
+  }
 
   if (
     raw.nameVi !== normalized.nameVi ||

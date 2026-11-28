@@ -38,11 +38,16 @@ import {
 import { findPotentialDuplicates } from '../../services/import/duplicateDetector';
 import { DuplicateCandidate } from '../../types/import';
 import {
+  INGREDIENT_ROLE_LABELS,
+  resolveIngredientClassification,
+} from '../../services/scaling/ingredientScalingService';
+import {
   Draft,
   DraftFormType,
   ImageAttributionMetadata,
   Ingredient,
   IngredientGroup,
+  IngredientRole,
   MAIN_CATEGORY_LABELS,
   MainCategory,
   Recipe,
@@ -1605,6 +1610,64 @@ export function RecipeForm({
                     </label>
                   </div>
                 </div>
+                {(() => {
+                  const resolvedCls = resolveIngredientClassification(ing);
+                  return (
+                    <div className="flex flex-wrap items-center gap-3 pt-0.5 text-xs text-[#5C615E] dark:text-[#A4A9A5]">
+                      <div className="inline-flex items-center gap-1.5">
+                        <label
+                          htmlFor={`ing-role-${ing.id}`}
+                          className="text-[11px] font-medium whitespace-nowrap"
+                        >
+                          Vai trò:
+                        </label>
+                        <select
+                          id={`ing-role-${ing.id}`}
+                          value={ing.role || ''}
+                          onChange={(e) => {
+                            const val = e.target.value as IngredientRole | '';
+                            if (!val) {
+                              handleUpdateIngredient(ing.id, {
+                                role: undefined,
+                                includeInMainTotal: undefined,
+                              });
+                            } else {
+                              handleUpdateIngredient(ing.id, {
+                                role: val,
+                                includeInMainTotal: val === 'main',
+                              });
+                            }
+                          }}
+                          className="min-h-[34px] px-2.5 py-1 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs text-[#1A1C1B] dark:text-[#F2F1EC]"
+                        >
+                          <option value="">
+                            Tự động ({INGREDIENT_ROLE_LABELS[resolvedCls.role]})
+                          </option>
+                          <option value="main">Nguyên liệu chính</option>
+                          <option value="secondary">Nguyên liệu phụ</option>
+                          <option value="seasoning">Gia vị</option>
+                          <option value="liquid">Chất lỏng &amp; hỗ trợ</option>
+                        </select>
+                      </div>
+
+                      <label className="inline-flex items-center gap-1.5 cursor-pointer min-h-[34px]">
+                        <input
+                          type="checkbox"
+                          checked={resolvedCls.includeInMainTotal}
+                          onChange={(e) => {
+                            const checked = e.target.checked;
+                            handleUpdateIngredient(ing.id, {
+                              role: ing.role || (checked ? 'main' : resolvedCls.role),
+                              includeInMainTotal: checked,
+                            });
+                          }}
+                          className="rounded border-[#D5D2C8] text-[#2F5D50]"
+                        />
+                        <span className="text-xs">Tính vào tổng chính</span>
+                      </label>
+                    </div>
+                  );
+                })()}
               </div>
             ))}
           </div>

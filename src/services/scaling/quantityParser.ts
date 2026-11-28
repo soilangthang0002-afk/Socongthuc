@@ -60,13 +60,29 @@ function stripAccentsLower(str: string): string {
     .trim();
 }
 
+const THOUSANDS_SMALL_UNITS = new Set(['mg', 'g', 'gram', 'gr', 'gam', 'ml', 'milliliter']);
+
+function isLikelyThousandsUnitHint(unitHint?: string): boolean {
+  if (!unitHint) return false;
+  const norm = unitHint.trim().toLowerCase();
+  if (!norm) return false;
+  if (norm === 'kg' || norm === 'l' || norm === 'lít' || norm === 'lit' || norm === 'liter') {
+    return false;
+  }
+  return THOUSANDS_SMALL_UNITS.has(norm);
+}
+
 /**
  * Parses a single numeric token supporting:
  * - integers: "2", "250"
- * - decimals with dot or Vietnamese comma: "0.5", "1,25"
+ * - Vietnamese thousands grouping: "1.000", "2.000", "1.000.000", "2 000", and "1.500" for g/ml/mg
+ * - decimals with dot or Vietnamese comma: "0.5", "1,25", "0.500", "1.250" (for kg/l)
  * - fractions and mixed numbers: "1/2", "1 1/2", "½"
  */
-export function parseSingleQuantityToken(rawToken: string): {
+export function parseSingleQuantityToken(
+  rawToken: string,
+  options?: { unitHint?: string }
+): {
   value: number;
   style: QuantityStyle;
   hadCommaDecimal: boolean;
@@ -81,6 +97,37 @@ export function parseSingleQuantityToken(rawToken: string): {
       style: frac.style,
       hadCommaDecimal: false,
     };
+  }
+
+  // Space-grouped integer thousands: e.g. "2 000", "1 500" (no slash so never collides with "1 1/2")
+  if (/^[1-9]\d{0,2}(\s\d{3})+$/.test(trimmed)) {
+    const val = Number.parseInt(trimmed.replace(/\s+/g, ''), 10);
+    if (!Number.isFinite(val)) return null;
+    return { value: val, style: 'integer', hadCommaDecimal: false };
+  }
+
+  // Multi-dot thousands: "1.000.000"
+  if (/^[1-9]\d{0,2}(\.\d{3}){2,}$/.test(trimmed)) {
+    const val = Number.parseInt(trimmed.replace(/\./g, ''), 10);
+    if (!Number.isFinite(val)) return null;
+    return { value: val, style: 'integer', hadCommaDecimal: false };
+  }
+
+  // Single dot with exact ".000" trailing zeros: e.g. "2.000", "1.000", "12.000"
+  if (/^[1-9]\d{0,2}\.000$/.test(trimmed)) {
+    const val = Number.parseInt(trimmed.replace('.', ''), 10);
+    if (!Number.isFinite(val)) return null;
+    return { value: val, style: 'integer', hadCommaDecimal: false };
+  }
+
+  // Single dot with 3 digits under small base units (g, ml, mg): e.g. "1.500 g" -> 1500
+  if (
+    /^[1-9]\d{0,2}\.\d{3}$/.test(trimmed) &&
+    isLikelyThousandsUnitHint(options?.unitHint)
+  ) {
+    const val = Number.parseInt(trimmed.replace('.', ''), 10);
+    if (!Number.isFinite(val)) return null;
+    return { value: val, style: 'integer', hadCommaDecimal: false };
   }
 
   // Strictly match integer or decimal with single "." or single ","
@@ -110,7 +157,10 @@ export function parseSingleQuantityToken(rawToken: string): {
  * Parses any stored `ingredient.quantity` string into a typed representation
  * while preserving ranges, fractions, decimals, and qualitative text.
  */
-export function parseQuantity(rawInput: string | null | undefined): ParsedQuantity {
+export function parseQuantity(
+  rawInput: string | null | undefined,
+  options?: { unitHint?: string }
+): ParsedQuantity {
   const raw = typeof rawInput === 'string' ? rawInput : '';
   const trimmed = raw.trim();
 
@@ -132,7 +182,7 @@ export function parseQuantity(rawInput: string | null | undefined): ParsedQuanti
   }
 
   // 1. Check single scalar first
-  const single = parseSingleQuantityToken(trimmed);
+  const single = parseSingleQuantityToken(trimmed, options);
   if (single) {
     return {
       kind: 'scalar',
@@ -150,8 +200,8 @@ export function parseQuantity(rawInput: string | null | undefined): ParsedQuanti
     const leftRaw = rangeMatch[1].trim();
     const sepRaw = rangeMatch[2];
     const rightRaw = rangeMatch[3].trim();
-    const left = parseSingleQuantityToken(leftRaw);
-    const right = parseSingleQuantityToken(rightRaw);
+    const left = parseSingleQuantityToken(leftRaw, options);
+    const right = parseSingleQuantityToken(rightRaw, options);
 
     if (left && right && right.value >= left.value) {
       const separator =

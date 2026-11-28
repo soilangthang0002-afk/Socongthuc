@@ -19,8 +19,10 @@ import {
 import { imageRepository } from '../../repositories/imageRepository';
 import { recipeService } from '../../services/recipeService';
 import {
+  INGREDIENT_ROLE_LABELS,
+  IngredientClassificationOverride,
   IngredientScaledItemResult,
-  ScaleByIngredientResult,
+  SmartScaleResult,
 } from '../../services/scaling/ingredientScalingService';
 import { formatScalarQuantity } from '../../services/scaling/quantityFormatter';
 import {
@@ -116,7 +118,12 @@ interface RecipeDetailViewProps {
         quantity: string;
         unit: string;
       }>;
+      classificationOverrides?: Record<string, IngredientClassificationOverride>;
     }
+  ) => Promise<void>;
+  onUpdateIngredientClassifications?: (
+    recipe: Recipe,
+    updates: Record<string, IngredientClassificationOverride>
   ) => Promise<void>;
   onToggleFavorite: (recipe: Recipe) => void;
   onSoftDelete: (recipe: Recipe) => void;
@@ -136,6 +143,7 @@ export function RecipeDetailView({
   onEdit,
   onDuplicate,
   onSaveScaledCopy,
+  onUpdateIngredientClassifications,
   onToggleFavorite,
   onSoftDelete,
   onRestore,
@@ -172,7 +180,13 @@ export function RecipeDetailView({
   const [activeIngredientSession, setActiveIngredientSession] =
     useState<SavedIngredientCalculatorSession | null>(null);
 
-  // Reset ephemeral scaling/conversion state whenever recipe changes or updates
+  // Reset active smart scaling session only when navigating to a different recipe
+  useEffect(() => {
+    setIngredientScaleModalOpen(false);
+    setActiveIngredientSession(null);
+  }, [recipe.id]);
+
+  // Reset ephemeral yield scaling/conversion state whenever recipe changes or updates
   useEffect(() => {
     const nextVal =
       recipe.yield?.value !== undefined && recipe.yield?.value !== null
@@ -186,8 +200,6 @@ export function RecipeDetailView({
     setYieldInputError(null);
     setUnitOverrides({});
     setConfirmedUsCupIds({});
-    setIngredientScaleModalOpen(false);
-    setActiveIngredientSession(null);
   }, [recipe.id, recipe.updatedAt, recipe.yield?.value, recipe.yield?.unit, recipe.mainCategory]);
 
   useEffect(() => {
@@ -384,7 +396,8 @@ export function RecipeDetailView({
 
   const handleSaveIngredientScaledCopy = async (
     newName: string,
-    result: ScaleByIngredientResult
+    result: SmartScaleResult,
+    classificationOverrides: Record<string, IngredientClassificationOverride>
   ) => {
     if (!onSaveScaledCopy) return;
     await onSaveScaledCopy(recipe, {
@@ -396,6 +409,7 @@ export function RecipeDetailView({
         quantity: item.displayQuantity,
         unit: item.displayUnit,
       })),
+      classificationOverrides,
     });
     setIngredientScaleModalOpen(false);
     setActiveIngredientSession(null);
@@ -669,8 +683,31 @@ export function RecipeDetailView({
               <div className="flex items-start justify-between gap-2">
                 <div className="space-y-0.5 text-xs text-[#1D3E35] dark:text-[#D5ECE4]">
                   <p className="font-semibold">
-                    Đang hiển thị theo nguyên liệu có sẵn
+                    {activeIngredientSession.result.mode === 'main_total'
+                      ? 'Đang hiển thị theo tổng nguyên liệu chính'
+                      : activeIngredientSession.result.mode === 'proportional'
+                        ? 'Đang hiển thị theo nhiều nguyên liệu (giữ tỷ lệ)'
+                        : 'Đang hiển thị theo nguyên liệu có sẵn'}
                   </p>
+                  {activeIngredientSession.result.mode === 'main_total' &&
+                    activeIngredientSession.result.originalMainTotalGrams !== null &&
+                    activeIngredientSession.result.newMainTotalGrams !== null && (
+                      <p className="tabular-nums">
+                        Tổng NL chính:{' '}
+                        {formatScalarQuantity(
+                          activeIngredientSession.result.originalMainTotalGrams,
+                          'g',
+                          { preferFractions: false }
+                        )}{' '}
+                        g →{' '}
+                        {formatScalarQuantity(
+                          activeIngredientSession.result.newMainTotalGrams,
+                          'g',
+                          { preferFractions: false }
+                        )}{' '}
+                        g
+                      </p>
+                    )}
                   {activeIngredientSession.result.percentChangeSummary && (
                     <p className="tabular-nums">
                       {activeIngredientSession.result.percentChangeSummary}
@@ -1179,6 +1216,11 @@ export function RecipeDetailView({
           setIngredientScaleModalOpen(false);
         }}
         onSaveAsNewRecipe={handleSaveIngredientScaledCopy}
+        onSaveClassifications={
+          onUpdateIngredientClassifications
+            ? (updates) => onUpdateIngredientClassifications(recipe, updates)
+            : undefined
+        }
       />
     </article>
   );
@@ -1231,17 +1273,21 @@ function IngredientRow({
                 (tùy chọn)
               </span>
             )}
-            {activeIngredientItem?.isStrongSeasoning && (
-              <span className="ml-1.5 text-[11px] font-medium px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-900/50">
-                Gia vị đậm
-              </span>
-            )}
-            {activeIngredientItem?.wasManuallyEdited && (
-              <span className="ml-1.5 text-[11px] font-medium px-1.5 py-0.5 rounded bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-900/50">
-                Đã sửa tay
-              </span>
-            )}
           </p>
+          {activeIngredientItem && (
+            <p className="text-[11px] text-[#5C615E] dark:text-[#A4A9A5] mt-0.5">
+              {[
+                INGREDIENT_ROLE_LABELS[activeIngredientItem.role],
+                activeIngredientItem.isStrongSeasoning ? 'Gia vị đậm' : null,
+                activeIngredientItem.isMainInputAdjusted ? 'Lượng thực tế bạn nhập' : null,
+                activeIngredientItem.isBottleneck ? 'Giới hạn tỷ lệ chung' : null,
+                activeIngredientItem.excludedFromScaling ? 'Giữ nguyên' : null,
+                activeIngredientItem.wasManuallyEdited ? 'Đã sửa tay' : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+          )}
           {(ing.nameCs || ing.originalName || ing.preparationNote) && (
             <p className="text-xs text-[#5C615E] dark:text-[#A4A9A5] mt-0.5">
               {[
@@ -1266,8 +1312,19 @@ function IngredientRow({
               Gốc: {origQtyText}
             </p>
           )}
+          {activeIngredientItem?.surplusDisplay && (
+            <p className="text-[11px] font-medium text-[#2F5D50] dark:text-[#7AC4AE] tabular-nums">
+              {activeIngredientItem.surplusDisplay}
+            </p>
+          )}
         </div>
       </div>
+
+      {activeIngredientItem?.note && (
+        <p className="no-print text-[11px] text-[#5C615E] dark:text-[#A4A9A5]">
+          {activeIngredientItem.note}
+        </p>
+      )}
 
       {/* Inline per-ingredient unit converter controls when enabled */}
       {showUnitConversion && canAttemptConversion && (

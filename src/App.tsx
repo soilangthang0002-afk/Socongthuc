@@ -15,6 +15,7 @@ import { settingsRepository } from './repositories/settingsRepository';
 import { shoppingListRepository } from './repositories/shoppingListRepository';
 import { draftService, isValidDraft } from './services/draftService';
 import { recipeService } from './services/recipeService';
+import { IngredientClassificationOverride } from './services/scaling/ingredientScalingService';
 import {
   ScaledIngredientResult,
 } from './services/scaling/recipeScalingService';
@@ -297,6 +298,7 @@ export default function App() {
         quantity: string;
         unit: string;
       }>;
+      classificationOverrides?: Record<string, IngredientClassificationOverride>;
     }
   ) => {
     setActionError(null);
@@ -306,6 +308,27 @@ export default function App() {
     );
     setRecipes((prev) => [created, ...prev]);
     setScreen({ type: 'detail', recipeId: created.id });
+  };
+
+  const handleUpdateIngredientClassifications = async (
+    recipe: Recipe,
+    updates: Record<string, IngredientClassificationOverride>
+  ) => {
+    setActionError(null);
+    try {
+      const updated = await recipeService.updateIngredientClassifications(
+        recipe.id,
+        updates
+      );
+      setRecipes((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
+    } catch (err) {
+      setActionError(
+        err instanceof Error
+          ? err.message
+          : 'Không thể lưu phân loại nguyên liệu.'
+      );
+      throw err;
+    }
   };
 
   const handleToggleFavorite = async (recipe: Recipe) => {
@@ -690,6 +713,7 @@ export default function App() {
           onEdit={(r) => void handleEditRecipe(r)}
           onDuplicate={handleDuplicateRecipe}
           onSaveScaledCopy={handleSaveScaledRecipeCopy}
+          onUpdateIngredientClassifications={handleUpdateIngredientClassifications}
           onToggleFavorite={(r) => void handleToggleFavorite(r)}
           onSoftDelete={(r) => void handleSoftDelete(r)}
           onRestore={(r) => void handleRestoreRecipe(r)}

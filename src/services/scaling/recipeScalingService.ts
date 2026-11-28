@@ -91,8 +91,8 @@ export function scaleSingleIngredient(
     useCommaDecimal?: boolean;
   }
 ): ScaledIngredientResult {
-  const parsed = parseQuantity(ingredient.quantity);
   const origUnit = ingredient.unit || '';
+  const parsed = parseQuantity(ingredient.quantity, { unitHint: origUnit });
   const targetUnit = options?.targetUnit?.trim();
   const wantsConversion = Boolean(
     targetUnit && lookupUnit(targetUnit).canonical !== lookupUnit(origUnit).canonical
@@ -113,7 +113,9 @@ export function scaleSingleIngredient(
       wasScaled: false,
       wasUnitConverted: false,
       usedDensity: false,
-      note: wantsConversion ? 'Chưa có định lượng số để quy đổi đơn vị.' : null,
+      note: wantsConversion
+        ? 'Chưa có định lượng số để quy đổi đơn vị.'
+        : 'Nguyên liệu chưa có định lượng số nên giữ nguyên.',
     };
   }
 

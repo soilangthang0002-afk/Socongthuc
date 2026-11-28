@@ -74,6 +74,8 @@ export interface IngredientGroup {
   order: number;
 }
 
+export type IngredientRole = 'main' | 'secondary' | 'seasoning' | 'liquid';
+
 export interface Ingredient {
   id: string;
   nameVi: string;
@@ -84,6 +86,9 @@ export interface Ingredient {
   preparationNote: string;
   groupId: string | null;
   optional: boolean;
+  role?: IngredientRole;
+  includeInMainTotal?: boolean;
+  excludedFromScaling?: boolean;
   translationStatus: TranslationStatus;
   provenance: Provenance;
   userEdited: boolean;

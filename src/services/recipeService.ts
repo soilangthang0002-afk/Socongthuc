@@ -12,6 +12,7 @@ import { recipeRepository } from '../repositories/recipeRepository';
 import { settingsRepository } from '../repositories/settingsRepository';
 import {
   Draft,
+  IngredientRole,
   MainCategory,
   Recipe,
   RecipeFormData,
@@ -458,9 +459,67 @@ export const recipeService = {
         quantity: string;
         unit: string;
       }>;
+      classificationOverrides?: Record<
+        string,
+        {
+          role: IngredientRole;
+          includeInMainTotal: boolean;
+          excludedFromScaling: boolean;
+        }
+      >;
     }
   ): Promise<Recipe> {
     return createRecipeCopyInIndexedDb(sourceRecipeId, options);
+  },
+
+  /**
+   * Persists ONLY user-chosen ingredient role classifications (`role`, `includeInMainTotal`,
+   * `excludedFromScaling`) on an existing recipe without modifying quantities, units, steps,
+   * images, or other recipe fields.
+   */
+  async updateIngredientClassifications(
+    recipeId: string,
+    updates: Record<
+      string,
+      {
+        role?: IngredientRole;
+        includeInMainTotal?: boolean;
+        excludedFromScaling?: boolean;
+      }
+    >
+  ): Promise<Recipe> {
+    const now = new Date().toISOString();
+    return runWriteTransaction(STORES.RECIPES, async (tx) => {
+      const recipeStore = tx.objectStore(STORES.RECIPES);
+      const existing = await reqToPromise<Recipe | undefined>(
+        recipeStore.get(recipeId)
+      );
+      if (!existing) {
+        throw new Error('Không tìm thấy công thức để lưu phân loại nguyên liệu.');
+      }
+
+      const nextIngredients = (existing.ingredients || []).map((ing) => {
+        const patch = updates[ing.id];
+        if (!patch) return ing;
+        const nextIng = { ...ing };
+        if (patch.role !== undefined) nextIng.role = patch.role;
+        if (patch.includeInMainTotal !== undefined) {
+          nextIng.includeInMainTotal = patch.includeInMainTotal;
+        }
+        if (patch.excludedFromScaling !== undefined) {
+          nextIng.excludedFromScaling = patch.excludedFromScaling;
+        }
+        return nextIng;
+      });
+
+      const updated: Recipe = sanitizeForIndexedDb({
+        ...existing,
+        ingredients: nextIngredients,
+        updatedAt: now,
+      });
+      await reqToPromise(recipeStore.put(updated));
+      return updated;
+    });
   },
 
   async findMissingImageIds(recipe: Recipe): Promise<string[]> {
@@ -501,6 +560,14 @@ export interface ScaledCopyOptions {
     quantity: string;
     unit: string;
   }>;
+  classificationOverrides?: Record<
+    string,
+    {
+      role: IngredientRole;
+      includeInMainTotal: boolean;
+      excludedFromScaling: boolean;
+    }
+  >;
 }
 
 export function buildScaledRecipeCopyPayload(
@@ -527,11 +594,19 @@ export function buildScaledRecipeCopyPayload(
 
   const clonedIngredients = (source.ingredients || []).map((ing, idx) => {
     const ov = overrideMap.get(ing.id);
+    const cls = options.classificationOverrides?.[ing.id];
     const hasOverride = Boolean(
       ov && (ov.quantity !== ing.quantity || ov.unit !== ing.unit)
     );
     return {
       ...ing,
+      ...(cls
+        ? {
+            role: cls.role,
+            includeInMainTotal: cls.includeInMainTotal,
+            excludedFromScaling: cls.excludedFromScaling,
+          }
+        : {}),
       id: generateId('ing'),
       groupId: ing.groupId ? (groupIdMap.get(ing.groupId) ?? null) : null,
       quantity: ov ? ov.quantity : ing.quantity,
