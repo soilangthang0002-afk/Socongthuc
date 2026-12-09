@@ -233,9 +233,9 @@ export function ShoppingListView({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 min-w-0">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[#1A1C1B] dark:text-[#F2F1EC]">
             Danh sách mua sắm
           </h1>
@@ -258,17 +258,17 @@ export function ShoppingListView({
 
       {/* Create / Switch Shopping Lists */}
       <div className="bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] rounded-2xl p-4 space-y-3">
-        <form onSubmit={handleCreateListSubmit} className="flex gap-2">
+        <form onSubmit={handleCreateListSubmit} className="flex flex-wrap gap-2 min-w-0">
           <input
             type="text"
             value={newListName}
             onChange={(e) => setNewListName(e.target.value)}
             placeholder="Tên danh sách mới (VD: Đi chợ cuối tuần)..."
-            className="flex-1 min-h-[44px] px-3.5 py-2 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] text-sm focus:outline-none focus:border-[#2F5D50]"
+            className="flex-1 min-w-[min(190px,100%)] min-h-[44px] px-3.5 py-2 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] text-sm focus:outline-none focus:border-[#2F5D50]"
           />
           <button
             type="submit"
-            className="min-h-[44px] px-4 py-2 rounded-xl bg-[#2F5D50] dark:bg-[#4E9A84] text-white dark:text-[#121413] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap"
+            className="min-h-[44px] px-4 py-2 rounded-xl bg-[#2F5D50] dark:bg-[#4E9A84] text-white dark:text-[#121413] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
           >
             <Plus className="w-4 h-4" />
             <span>Tạo danh sách</span>
@@ -276,31 +276,31 @@ export function ShoppingListView({
         </form>
 
         {lists.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 pt-1">
+          <div className="flex flex-wrap items-center gap-2 pt-1 min-w-0">
             {lists.map((list) => {
               const isSelected = activeList?.id === list.id;
               return (
-                <div key={list.id} className="flex items-center gap-1">
+                <div key={list.id} className="flex items-center gap-1 max-w-full min-w-0">
                   {renamingListId === list.id ? (
-                    <div className="flex items-center gap-1">
+                    <div className="flex flex-wrap items-center gap-1.5 max-w-full min-w-0">
                       <input
                         type="text"
                         value={renameValue}
                         onChange={(e) => setRenameValue(e.target.value)}
-                        className="min-h-[36px] px-2.5 py-1 rounded-lg border border-[#2F5D50] text-xs bg-white dark:bg-[#121413]"
+                        className="flex-1 min-w-[min(140px,100%)] min-h-[36px] px-2.5 py-1 rounded-lg border border-[#2F5D50] text-xs bg-white dark:bg-[#121413]"
                         autoFocus
                       />
                       <button
                         type="button"
                         onClick={() => void handleRenameSubmit(list.id)}
-                        className="min-h-[36px] px-2.5 rounded-lg bg-[#2F5D50] text-white text-xs"
+                        className="min-h-[36px] px-2.5 rounded-lg bg-[#2F5D50] text-white text-xs shrink-0"
                       >
                         Lưu
                       </button>
                       <button
                         type="button"
                         onClick={() => setRenamingListId(null)}
-                        className="min-h-[36px] px-2 rounded-lg border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs"
+                        className="min-h-[36px] px-2 rounded-lg border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs shrink-0"
                       >
                         Hủy
                       </button>
@@ -309,7 +309,7 @@ export function ShoppingListView({
                     <button
                       type="button"
                       onClick={() => onSelectList(list.id)}
-                      className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-medium transition-colors whitespace-nowrap ${
+                      className={`max-w-full truncate min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-medium transition-colors ${
                         isSelected
                           ? 'bg-[#2F5D50] text-white dark:bg-[#4E9A84] dark:text-[#121413]'
                           : 'bg-[#F3F2EE] dark:bg-[#232725] text-[#5C615E] dark:text-[#A4A9A5]'
@@ -338,8 +338,8 @@ export function ShoppingListView({
         <div className="bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] rounded-2xl p-4 sm:p-6 space-y-4">
           {/* Header & Actions */}
           <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E6E4DD] dark:border-[#2A2F2C]">
-            <div>
-              <h2 className="text-lg font-semibold">{activeList.name}</h2>
+            <div className="min-w-0">
+              <h2 className="text-lg font-semibold break-words">{activeList.name}</h2>
               <p className="text-xs text-[#5C615E] dark:text-[#A4A9A5] tabular-nums">
                 {activeItems.length} mục · {remainingCount} cần mua · {checkedCount} đã mua
               </p>
@@ -377,8 +377,8 @@ export function ShoppingListView({
           </div>
 
           {/* Filter & Grouping Controls */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-3 min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
               {[
                 { id: 'all' as ShoppingFilterMode, label: `Tất cả (${activeItems.length})` },
                 { id: 'remaining' as ShoppingFilterMode, label: `Chưa mua (${remainingCount})` },
@@ -399,13 +399,13 @@ export function ShoppingListView({
               ))}
             </div>
 
-            <div className="flex items-center gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2 text-xs min-w-0 max-w-full">
               <span className="text-[#5C615E] dark:text-[#A4A9A5]">Nhóm:</span>
               <select
                 aria-label="Cách nhóm danh sách mua sắm"
                 value={groupMode}
                 onChange={(e) => setGroupMode(e.target.value as ShoppingGroupMode)}
-                className="min-h-[34px] px-2.5 py-1 rounded-lg bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs font-medium"
+                className="min-h-[36px] max-w-full min-w-0 px-2.5 py-1 rounded-lg bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs font-medium"
               >
                 <option value="none">Không nhóm</option>
                 <option value="recipe">Theo công thức</option>
@@ -430,13 +430,13 @@ export function ShoppingListView({
                     className="flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] rounded-lg px-3 py-2"
                   >
                     <div className="min-w-0">
-                      <p className="font-medium">
+                      <p className="font-medium break-words">
                         {s.displayName} →{' '}
                         <span className="text-[#2F5D50] dark:text-[#7AC4AE] font-semibold tabular-nums">
                           {s.combinedQuantity} {s.combinedUnit}
                         </span>
                       </p>
-                      <p className="text-[11px] text-[#5C615E] dark:text-[#A4A9A5] tabular-nums">
+                      <p className="text-[11px] text-[#5C615E] dark:text-[#A4A9A5] tabular-nums break-words">
                         Gộp từ {s.items.length} mục:{' '}
                         {s.items
                           .map((i) => `${i.quantity} ${i.unit}`.trim())
@@ -457,34 +457,34 @@ export function ShoppingListView({
           )}
 
           {/* Add manual item */}
-          <form onSubmit={handleAddItemSubmit} className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+          <form onSubmit={handleAddItemSubmit} className="grid grid-cols-1 sm:grid-cols-12 gap-2 min-w-0">
             <input
               type="text"
               value={itemName}
               onChange={(e) => setItemName(e.target.value)}
               placeholder="Tên mặt hàng cần mua..."
-              className="sm:col-span-4 min-h-[42px] px-3 py-2 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] text-sm focus:outline-none focus:border-[#2F5D50]"
+              className="sm:col-span-4 min-w-0 w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] text-sm focus:outline-none focus:border-[#2F5D50]"
             />
             <input
               type="text"
               value={itemQty}
               onChange={(e) => setItemQty(e.target.value)}
               placeholder="Định lượng"
-              className="sm:col-span-2 min-h-[42px] px-3 py-2 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] text-sm tabular-nums focus:outline-none focus:border-[#2F5D50]"
+              className="sm:col-span-2 min-w-0 w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] text-sm tabular-nums focus:outline-none focus:border-[#2F5D50]"
             />
             <input
               type="text"
               value={itemUnit}
               onChange={(e) => setItemUnit(e.target.value)}
               placeholder="Đơn vị"
-              className="sm:col-span-2 min-h-[42px] px-3 py-2 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] text-sm focus:outline-none focus:border-[#2F5D50]"
+              className="sm:col-span-2 min-w-0 w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] text-sm focus:outline-none focus:border-[#2F5D50]"
             />
             <input
               type="text"
               value={itemNote}
               onChange={(e) => setItemNote(e.target.value)}
               placeholder="Ghi chú (tùy chọn)"
-              className="sm:col-span-2 min-h-[42px] px-3 py-2 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] text-sm focus:outline-none focus:border-[#2F5D50]"
+              className="sm:col-span-2 min-w-0 w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] text-sm focus:outline-none focus:border-[#2F5D50]"
             />
             <button
               type="submit"
@@ -521,34 +521,34 @@ export function ShoppingListView({
                       return (
                         <li key={item.id} className="py-2.5">
                           {isEditing ? (
-                            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 p-2.5 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#2F5D50]">
+                            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 p-2.5 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#2F5D50] min-w-0">
                               <input
                                 type="text"
                                 value={editName}
                                 onChange={(e) => setEditName(e.target.value)}
                                 placeholder="Tên mặt hàng"
-                                className="sm:col-span-4 min-h-[38px] px-2.5 py-1 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] text-sm"
+                                className="sm:col-span-4 min-w-0 w-full min-h-[38px] px-2.5 py-1 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] text-sm"
                               />
                               <input
                                 type="text"
                                 value={editQty}
                                 onChange={(e) => setEditQty(e.target.value)}
                                 placeholder="Định lượng"
-                                className="sm:col-span-2 min-h-[38px] px-2.5 py-1 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] text-sm tabular-nums"
+                                className="sm:col-span-2 min-w-0 w-full min-h-[38px] px-2.5 py-1 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] text-sm tabular-nums"
                               />
                               <input
                                 type="text"
                                 value={editUnit}
                                 onChange={(e) => setEditUnit(e.target.value)}
                                 placeholder="Đơn vị"
-                                className="sm:col-span-2 min-h-[38px] px-2.5 py-1 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] text-sm"
+                                className="sm:col-span-2 min-w-0 w-full min-h-[38px] px-2.5 py-1 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] text-sm"
                               />
                               <input
                                 type="text"
                                 value={editNote}
                                 onChange={(e) => setEditNote(e.target.value)}
                                 placeholder="Ghi chú"
-                                className="sm:col-span-2 min-h-[38px] px-2.5 py-1 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] text-sm"
+                                className="sm:col-span-2 min-w-0 w-full min-h-[38px] px-2.5 py-1 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] text-sm"
                               />
                               <div className="sm:col-span-2 flex items-center justify-end gap-1">
                                 <button
@@ -569,7 +569,7 @@ export function ShoppingListView({
                               </div>
                             </div>
                           ) : (
-                            <div className="flex items-start justify-between gap-3">
+                            <div className="flex items-start justify-between gap-2 sm:gap-3 min-w-0">
                               <button
                                 type="button"
                                 onClick={() => void onToggleItem(item)}
@@ -587,7 +587,7 @@ export function ShoppingListView({
                                 <div className="min-w-0 flex-1">
                                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                                     <p
-                                      className={`text-sm font-medium ${
+                                      className={`text-sm font-medium break-words ${
                                         item.checked ? 'line-through text-[#8A8F8C]' : ''
                                       }`}
                                     >
@@ -595,7 +595,7 @@ export function ShoppingListView({
                                     </p>
                                     {qtyText && (
                                       <span
-                                        className={`text-xs font-semibold tabular-nums ${
+                                        className={`text-xs font-semibold tabular-nums break-words ${
                                           item.checked
                                             ? 'text-[#8A8F8C]'
                                             : 'text-[#2F5D50] dark:text-[#7AC4AE]'
@@ -607,7 +607,7 @@ export function ShoppingListView({
                                   </div>
 
                                   {(item.note || sourceLabels.length > 0) && (
-                                    <p className="text-xs text-[#5C615E] dark:text-[#A4A9A5] mt-0.5">
+                                    <p className="text-xs text-[#5C615E] dark:text-[#A4A9A5] mt-0.5 break-words">
                                       {[
                                         item.note ? `Ghi chú: ${item.note}` : null,
                                         sourceLabels.length > 0

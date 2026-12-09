@@ -63,7 +63,7 @@ export function HomeView({
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 min-w-0">
       {/* Header & Quick Actions */}
       <section className="space-y-5">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
@@ -168,7 +168,7 @@ export function HomeView({
                 key={cat.id}
                 type="button"
                 onClick={() => onSelectCategory(cat.id)}
-                className="text-left bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] hover:border-[#2F5D50] dark:hover:border-[#4E9A84] rounded-2xl p-4 sm:p-5 flex items-start justify-between gap-3 transition-colors group"
+                className="w-full min-w-0 text-left bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] hover:border-[#2F5D50] dark:hover:border-[#4E9A84] rounded-2xl p-4 sm:p-5 flex items-start justify-between gap-3 transition-colors group"
               >
                 <div className="space-y-1 min-w-0">
                   <div className="flex items-center gap-2.5">

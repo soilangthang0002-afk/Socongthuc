@@ -47,7 +47,7 @@ export function AppShell({
   children,
 }: AppShellProps) {
   return (
-    <div className="min-h-[100dvh] w-full max-w-full overflow-x-clip flex bg-[#FAFAF8] dark:bg-[#121413] text-[#1A1C1B] dark:text-[#F2F1EC]">
+    <div className="min-h-[100dvh] w-full max-w-full flex bg-[#FAFAF8] dark:bg-[#121413] text-[#1A1C1B] dark:text-[#F2F1EC]">
       {/* Desktop & iPad Landscape Sidebar */}
       <aside className="no-print hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 border-r border-[#E6E4DD] dark:border-[#2A2F2C] bg-white dark:bg-[#1A1D1B]">
         <div className="px-6 pt-7 pb-5">
@@ -124,38 +124,39 @@ export function AppShell({
       {/* Main Content Area */}
       <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
         {/* Mobile Compact Top Header (notch-safe) */}
-        <header className="no-print lg:hidden sticky top-0 z-30 min-h-[52px] py-1.5 px-3 sm:px-4 pt-[max(0.375rem,env(safe-area-inset-top))] bg-[#FAFAF8]/90 dark:bg-[#121413]/90 backdrop-blur-md border-b border-[#E6E4DD] dark:border-[#2A2F2C] flex items-center justify-between gap-2">
+        <header className="no-print lg:hidden sticky top-0 z-30 min-h-[52px] py-1.5 px-3 sm:px-4 pt-[max(0.375rem,env(safe-area-inset-top))] bg-[#FAFAF8]/90 dark:bg-[#121413]/90 backdrop-blur-md border-b border-[#E6E4DD] dark:border-[#2A2F2C] flex items-center justify-between gap-2 min-w-0">
           <button
             type="button"
             onClick={() => onSelectTab('home')}
-            className="font-display text-lg font-semibold tracking-tight text-[#1A1C1B] dark:text-[#F2F1EC] whitespace-nowrap truncate min-w-0"
+            className="font-display text-base sm:text-lg font-semibold tracking-tight text-[#1A1C1B] dark:text-[#F2F1EC] whitespace-nowrap truncate min-w-0 shrink"
           >
             Sổ Công Thức
           </button>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 shrink-0">
             <PWAInstallButton compact />
             {isOffline && (
               <span
-                className="inline-flex items-center gap-1 text-xs text-[#5C615E] dark:text-[#A4A9A5] whitespace-nowrap"
+                className="inline-flex items-center gap-1 text-xs text-[#5C615E] dark:text-[#A4A9A5] whitespace-nowrap shrink-0"
                 title="Đang sử dụng ngoại tuyến"
+                aria-label="Đang sử dụng ngoại tuyến"
               >
                 <WifiOff className="w-3.5 h-3.5" />
-                <span>Offline</span>
+                <span className="hidden sm:inline">Offline</span>
               </span>
             )}
             <button
               type="button"
               onClick={onCreateRecipe}
-              className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#2F5D50] dark:bg-[#4E9A84] text-white dark:text-[#121413] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              className="min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#2F5D50] dark:bg-[#4E9A84] text-white dark:text-[#121413] text-xs font-medium inline-flex items-center gap-1 whitespace-nowrap shrink-0"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-3.5 h-3.5 shrink-0" />
               <span>Thêm mới</span>
             </button>
           </div>
         </header>
 
-        <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 lg:pb-10">
+        <main className="flex-1 w-full min-w-0 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 lg:pb-10">
           <PwaUpdateBanner hasUnsavedDrafts={hasUnsavedDrafts} />
           {children}
         </main>

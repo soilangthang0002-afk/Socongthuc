@@ -763,8 +763,8 @@ export function SettingsView({
         ];
 
   return (
-    <div className="space-y-6 pb-12">
-      <div>
+    <div className="space-y-6 pb-12 min-w-0">
+      <div className="min-w-0">
         <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[#1A1C1B] dark:text-[#F2F1EC]">
           Cài đặt
         </h1>
@@ -774,10 +774,10 @@ export function SettingsView({
       </div>
 
       {/* Giao diện & Mặc định chung */}
-      <section className="bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] rounded-2xl p-5 space-y-5">
+      <section className="bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] rounded-2xl p-4 sm:p-5 space-y-5">
         <div className="space-y-3">
           <h2 className="text-base font-semibold">Giao diện hiển thị</h2>
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-3 gap-2 sm:gap-2.5 min-w-0">
             {[
               { id: 'light' as ThemeMode, label: 'Sáng', icon: Sun },
               { id: 'dark' as ThemeMode, label: 'Tối', icon: Moon },
@@ -790,14 +790,14 @@ export function SettingsView({
                   key={item.id}
                   type="button"
                   onClick={() => void onUpdateTheme(item.id)}
-                  className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs font-medium inline-flex items-center justify-center gap-2 transition-colors ${
+                  className={`min-w-0 min-h-[44px] px-2 sm:px-3 py-2 rounded-xl border text-xs font-medium inline-flex items-center justify-center gap-1.5 sm:gap-2 transition-colors ${
                     active
                       ? 'bg-[#2F5D50] text-white border-[#2F5D50] dark:bg-[#4E9A84] dark:text-[#121413] dark:border-[#4E9A84]'
                       : 'bg-[#FAFAF8] dark:bg-[#121413] border-[#E6E4DD] dark:border-[#2A2F2C]'
                   }`}
                 >
-                  <Icon className="w-4 h-4" />
-                  <span>{item.label}</span>
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span className="truncate">{item.label}</span>
                 </button>
               );
             })}
@@ -805,11 +805,11 @@ export function SettingsView({
         </div>
 
         <div className="pt-4 border-t border-[#E6E4DD] dark:border-[#2A2F2C] grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 min-w-0">
             <label htmlFor="default-yield-value" className="font-medium block">
               Khẩu phần mặc định khi tạo công thức mới
             </label>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <input
                 id="default-yield-value"
                 type="number"
@@ -828,7 +828,7 @@ export function SettingsView({
             </div>
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 min-w-0">
             <label htmlFor="kitchen-unit-system" className="font-medium block">
               Hệ đơn vị ưu tiên hiển thị
             </label>
@@ -840,7 +840,7 @@ export function SettingsView({
                   kitchenUnitSystem: e.target.value === 'us' ? 'us' : 'metric',
                 })
               }
-              className="w-full min-h-[40px] px-3 py-2 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] text-sm"
+              className="w-full max-w-full min-w-0 min-h-[40px] px-3 py-2 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] text-sm"
             >
               <option value="metric">Hệ mét (g, kg, ml, l)</option>
               <option value="us">Hệ đo lường US (US cup, tsp, tbsp)</option>
@@ -983,7 +983,7 @@ export function SettingsView({
           </p>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {(['food', 'beverage', 'sauce'] as MainCategory[]).map((cat) => (
             <button
               key={cat}
@@ -1004,7 +1004,7 @@ export function SettingsView({
         </div>
 
         {catWarning && (
-          <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 text-xs text-amber-900 dark:text-amber-200">
+          <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 text-xs text-amber-900 dark:text-amber-200 break-words">
             {catWarning}
           </div>
         )}
@@ -1016,18 +1016,18 @@ export function SettingsView({
             await onAddSubCategory(activeCatTab, newSubName.trim());
             setNewSubName('');
           }}
-          className="flex gap-2"
+          className="flex flex-wrap sm:flex-nowrap gap-2 min-w-0"
         >
           <input
             type="text"
             value={newSubName}
             onChange={(e) => setNewSubName(e.target.value)}
             placeholder={`Thêm danh mục phụ cho ${MAIN_CATEGORY_LABELS[activeCatTab]}...`}
-            className="flex-1 min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] text-sm focus:outline-none focus:border-[#2F5D50]"
+            className="flex-1 min-w-[min(180px,100%)] min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] text-sm focus:outline-none focus:border-[#2F5D50]"
           />
           <button
             type="submit"
-            className="min-h-[42px] px-3.5 py-2 rounded-xl bg-[#2F5D50] dark:bg-[#4E9A84] text-white dark:text-[#121413] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap"
+            className="min-h-[42px] px-3.5 py-2 rounded-xl bg-[#2F5D50] dark:bg-[#4E9A84] text-white dark:text-[#121413] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
           >
             <Plus className="w-4 h-4" />
             <span>Thêm</span>
@@ -1038,14 +1038,14 @@ export function SettingsView({
           {subsForActiveTab.map((sub) => {
             const count = recipes.filter((r) => r.subCategoryId === sub.id).length;
             return (
-              <li key={sub.id} className="py-2 flex items-center justify-between gap-2">
+              <li key={sub.id} className="py-2 flex items-center justify-between gap-2 min-w-0">
                 {editingSubId === sub.id ? (
-                  <div className="flex items-center gap-2 flex-1">
+                  <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
                     <input
                       type="text"
                       value={editingSubName}
                       onChange={(e) => setEditingSubName(e.target.value)}
-                      className="flex-1 min-h-[36px] px-2.5 py-1 rounded-lg border border-[#2F5D50] text-sm bg-[#FAFAF8] dark:bg-[#121413]"
+                      className="flex-1 min-w-[min(140px,100%)] min-h-[36px] px-2.5 py-1 rounded-lg border border-[#2F5D50] text-sm bg-[#FAFAF8] dark:bg-[#121413]"
                     />
                     <button
                       type="button"
@@ -1055,7 +1055,7 @@ export function SettingsView({
                         }
                         setEditingSubId(null);
                       }}
-                      className="min-h-[36px] px-3 rounded-lg bg-[#2F5D50] text-white text-xs"
+                      className="min-h-[36px] px-3 rounded-lg bg-[#2F5D50] text-white text-xs shrink-0"
                     >
                       Lưu
                     </button>
@@ -1063,12 +1063,12 @@ export function SettingsView({
                 ) : (
                   <>
                     <div className="min-w-0">
-                      <span className="text-sm font-medium">{sub.name}</span>
+                      <span className="text-sm font-medium break-words">{sub.name}</span>
                       <span className="ml-2 text-xs text-[#5C615E] dark:text-[#A4A9A5] tabular-nums">
                         ({count} công thức)
                       </span>
                     </div>
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1 shrink-0">
                       <button
                         type="button"
                         onClick={() => {
@@ -1099,10 +1099,10 @@ export function SettingsView({
       </section>
 
       {/* Dung lượng & Dữ liệu cục bộ */}
-      <section className="bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] rounded-2xl p-5 space-y-4">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <HardDrive className="w-4 h-4 text-[#2F5D50] dark:text-[#7AC4AE]" />
+      <section className="bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] rounded-2xl p-4 sm:p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <HardDrive className="w-4 h-4 text-[#2F5D50] dark:text-[#7AC4AE] shrink-0" />
             <h2 className="text-base font-semibold">Dung lượng &amp; Dữ liệu IndexedDB</h2>
           </div>
           <button
@@ -1122,25 +1122,25 @@ export function SettingsView({
         )}
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-          <div className="p-3 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C]">
+          <div className="min-w-0 p-3 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C]">
             <p className="text-[#5C615E] dark:text-[#A4A9A5]">Đang sử dụng</p>
             <p className="text-sm font-semibold mt-1 tabular-nums">
               {formatBytes(storageStats?.usageBytes ?? null)}
             </p>
           </div>
-          <div className="p-3 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C]">
+          <div className="min-w-0 p-3 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C]">
             <p className="text-[#5C615E] dark:text-[#A4A9A5]">Hạn mức ước tính</p>
             <p className="text-sm font-semibold mt-1 tabular-nums">
               {formatBytes(storageStats?.quotaBytes ?? null)}
             </p>
           </div>
-          <div className="p-3 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C]">
+          <div className="min-w-0 p-3 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C]">
             <p className="text-[#5C615E] dark:text-[#A4A9A5]">Công thức / Bản nháp</p>
             <p className="text-sm font-semibold mt-1 tabular-nums">
               {storageStats?.recipeCount ?? 0} / {storageStats?.draftCount ?? 0}
             </p>
           </div>
-          <div className="p-3 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C]">
+          <div className="min-w-0 p-3 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C]">
             <p className="text-[#5C615E] dark:text-[#A4A9A5]">Ảnh (Blob)</p>
             <p className="text-sm font-semibold mt-1 tabular-nums">
               {storageStats?.imageCount ?? 0}
@@ -1203,22 +1203,22 @@ export function SettingsView({
         {integrityReport && (
           <div className="space-y-3 pt-1">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs tabular-nums">
-              <div className="p-3 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C]">
+              <div className="min-w-0 p-3 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C]">
                 <p className="text-[#5C615E] dark:text-[#A4A9A5]">Đã quét</p>
-                <p className="text-sm font-semibold mt-1">
+                <p className="text-sm font-semibold mt-1 break-words">
                   {integrityReport.recipeCount} công thức · {integrityReport.imageCount} ảnh ·{' '}
                   {integrityReport.draftCount} nháp
                 </p>
               </div>
-              <div className="p-3 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C]">
+              <div className="min-w-0 p-3 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C]">
                 <p className="text-[#5C615E] dark:text-[#A4A9A5]">Có thể tự sửa an toàn</p>
                 <p className="text-sm font-semibold mt-1">{autoFixableIssues.length}</p>
               </div>
-              <div className="p-3 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C]">
+              <div className="min-w-0 p-3 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C]">
                 <p className="text-[#5C615E] dark:text-[#A4A9A5]">Cảnh báo cần xem</p>
                 <p className="text-sm font-semibold mt-1">{warningIssues.length}</p>
               </div>
-              <div className="p-3 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C]">
+              <div className="min-w-0 p-3 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C]">
                 <p className="text-[#5C615E] dark:text-[#A4A9A5]">Ảnh mồ côi chờ xác nhận</p>
                 <p className="text-sm font-semibold mt-1">{userConfirmIssues.length}</p>
               </div>
@@ -1233,8 +1233,10 @@ export function SettingsView({
               <div className="space-y-2.5">
                 <ul className="max-h-56 overflow-y-auto divide-y divide-[#F0EFEA] dark:divide-[#242826] rounded-xl border border-[#E6E4DD] dark:border-[#2A2F2C] bg-[#FAFAF8] dark:bg-[#121413] px-3">
                   {integrityReport.issues.map((issue) => (
-                    <li key={issue.id} className="py-2.5 text-xs flex items-start justify-between gap-3">
-                      <span className="text-[#1A1C1B] dark:text-[#F2F1EC]">{issue.message}</span>
+                    <li key={issue.id} className="py-2.5 text-xs flex flex-wrap items-start justify-between gap-2">
+                      <span className="min-w-0 flex-1 break-words text-[#1A1C1B] dark:text-[#F2F1EC]">
+                        {issue.message}
+                      </span>
                       <span className="shrink-0 text-[11px] font-medium text-[#5C615E] dark:text-[#A4A9A5]">
                         {issue.severity === 'auto_fixable'
                           ? 'Tự sửa an toàn'
@@ -1351,14 +1353,14 @@ export function SettingsView({
             : aiStatus.model || DEFAULT_PROVIDER_MODELS.gemini;
 
           return (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-              <div className="p-3 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C]">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs min-w-0">
+              <div className="min-w-0 p-3 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C]">
                 <p className="text-[#5C615E] dark:text-[#A4A9A5]">Trạng thái chung</p>
-                <p className="text-sm font-semibold mt-1">
+                <p className="text-sm font-semibold mt-1 break-words">
                   {isOffline ? 'Ngoại tuyến (Offline)' : aiStatusLabelMap[effectiveOverallState]}
                 </p>
               </div>
-              <div className="p-3 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C]">
+              <div className="min-w-0 p-3 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C]">
                 <p className="text-[#5C615E] dark:text-[#A4A9A5]">Ưu tiên hoạt động</p>
                 <p className="text-sm font-semibold mt-1 truncate" title={`${activeAnyProvider?.name || 'Chưa chọn'} (${activeDisplayModel})`}>
                   {activeAnyProvider
@@ -1366,7 +1368,7 @@ export function SettingsView({
                     : `Chưa kích hoạt (${activeDisplayModel})`}
                 </p>
               </div>
-              <div className="p-3 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C]">
+              <div className="min-w-0 p-3 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C]">
                 <p className="text-[#5C615E] dark:text-[#A4A9A5]">Kiểm tra thành công gần nhất</p>
                 <p className="text-sm font-semibold mt-1 tabular-nums">
                   {lastConnectedAt
@@ -1509,13 +1511,13 @@ export function SettingsView({
                 </div>
 
                 {/* API Key Status & Active Model Summary Row */}
-                <div className="space-y-2">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] text-[#5C615E] dark:text-[#A4A9A5]">
-                    <span className="inline-flex items-center gap-1.5 font-medium text-[#1A1C1B] dark:text-[#F2F1EC]">
+                <div className="space-y-2 min-w-0">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] text-[#5C615E] dark:text-[#A4A9A5] min-w-0">
+                    <span className="flex flex-wrap items-center gap-1.5 min-w-0 font-medium text-[#1A1C1B] dark:text-[#F2F1EC]">
                       <KeyRound className="w-3.5 h-3.5 shrink-0 text-[#2F5D50] dark:text-[#7AC4AE]" />
                       <span>Trạng thái API Key:</span>
                       {localSummary.hasLocalKey ? (
-                        <code className="px-1.5 py-0.5 rounded bg-[#F3F2EE] dark:bg-[#232725] font-mono">
+                        <code className="px-1.5 py-0.5 rounded bg-[#F3F2EE] dark:bg-[#232725] font-mono break-all">
                           Đã lưu ({localSummary.maskedKey})
                         </code>
                       ) : prov.configured ? (
@@ -1525,7 +1527,7 @@ export function SettingsView({
                       )}
                     </span>
 
-                    <span className="inline-flex items-center gap-1.5 font-medium text-[#1A1C1B] dark:text-[#F2F1EC]">
+                    <span className="flex flex-wrap items-center gap-1.5 min-w-0 font-medium text-[#1A1C1B] dark:text-[#F2F1EC]">
                       <span>Model đang dùng:</span>
                       <code className="px-1.5 py-0.5 rounded bg-[#F3F2EE] dark:bg-[#232725] font-mono break-all">
                         {resolvedSavedModel}
@@ -1559,8 +1561,8 @@ export function SettingsView({
                   )}
 
                   {isEditingKey ? (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <div className="relative flex-1 min-w-[220px]">
+                    <div className="flex flex-wrap items-center gap-2 min-w-0">
+                      <div className="relative w-full min-w-0 sm:flex-1 sm:min-w-[220px]">
                         <input
                           type={isKeyVisible ? 'text' : 'password'}
                           value={draftKey}
@@ -1574,7 +1576,7 @@ export function SettingsView({
                           autoComplete="off"
                           spellCheck={false}
                           aria-label={`API key cho ${prov.name}`}
-                          className="w-full min-h-[38px] pl-3 pr-10 py-1.5 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs font-mono focus:outline-none focus:border-[#2F5D50]"
+                          className="w-full min-w-0 min-h-[38px] pl-3 pr-10 py-1.5 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs font-mono focus:outline-none focus:border-[#2F5D50]"
                         />
                         <button
                           type="button"
@@ -1699,7 +1701,7 @@ export function SettingsView({
                           handleSaveProviderModel(prov.id, val);
                         }
                       }}
-                      className="w-full sm:flex-1 min-w-0 min-h-[38px] px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#1A1D1B] text-[#1A1C1B] dark:text-[#F2F1EC] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs font-mono"
+                      className="w-full sm:flex-1 max-w-full min-w-0 min-h-[38px] px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#1A1D1B] text-[#1A1C1B] dark:text-[#F2F1EC] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs font-mono"
                     >
                       {presets.map((preset) => (
                         <option key={preset.id} value={preset.id}>
@@ -1774,7 +1776,7 @@ export function SettingsView({
                     {!feedback && (localSummary.lastError || prov.lastError) && (
                       <p className="font-semibold">Lỗi gần nhất:</p>
                     )}
-                    <p>{feedback?.message || localSummary.lastError || prov.lastError}</p>
+                    <p className="break-words">{feedback?.message || localSummary.lastError || prov.lastError}</p>
                   </div>
                 )}
               </div>

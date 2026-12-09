@@ -10,11 +10,26 @@
   html, body {
     font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
-    overflow-x: clip;
   }
 
   h1, h2, .font-display {
     font-family: var(--font-display);
+  }
+}
+
+/*
+ * Ngăn Safari iOS tự động zoom khi focus vào trường nhập liệu (< 16px).
+ * Đặt ngoài @layer để thắng @layer utilities (.text-xs, .text-sm) của Tailwind v4.
+ * Giới hạn theo màn hình di động hoặc thiết bị cảm ứng để giữ nguyên mật độ chữ desktop.
+ * Loại trừ rõ checkbox, radio, range, file, color và các nút.
+ */
+@media (max-width: 1023px), (hover: none) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="hidden"]),
+  textarea,
+  select {
+    font-size: 16px;
+    min-width: 0;
+    max-width: 100%;
   }
 }
 

@@ -113,11 +113,11 @@ export function AddRecipesToShoppingModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl max-h-[88vh] flex flex-col bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] rounded-2xl shadow-xl overflow-hidden"
+        className="w-full max-w-2xl max-h-[88dvh] flex flex-col bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] rounded-2xl shadow-xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="p-4 sm:p-5 border-b border-[#E6E4DD] dark:border-[#2A2F2C] flex items-start justify-between gap-3">
-          <div>
+          <div className="min-w-0">
             <h2 id="add-recipes-shopping-title" className="text-base sm:text-lg font-semibold">
               Thêm nguyên liệu từ nhiều công thức
             </h2>
@@ -148,7 +148,7 @@ export function AddRecipesToShoppingModal({
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
+        <div className="flex-1 overflow-y-auto overscroll-contain p-4 space-y-2.5">
           {filteredRecipes.length === 0 ? (
             <p className="text-sm text-[#5C615E] dark:text-[#A4A9A5] text-center py-8">
               Không tìm thấy công thức nào có nguyên liệu.

@@ -197,7 +197,7 @@ export function WikimediaImagePickerModal({
       onClick={handleClose}
     >
       <div
-        className="w-full max-w-3xl max-h-[90vh] bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] rounded-2xl shadow-xl flex flex-col overflow-hidden"
+        className="w-full max-w-3xl max-h-[90dvh] bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] rounded-2xl shadow-xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -241,7 +241,7 @@ export function WikimediaImagePickerModal({
               }
             }}
           >
-            <div className="relative flex-1">
+            <div className="relative flex-1 min-w-0">
               <Search className="w-4 h-4 text-[#5C615E] dark:text-[#A4A9A5] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
@@ -273,7 +273,7 @@ export function WikimediaImagePickerModal({
           </div>
 
           {showAlternateChip && (
-            <div className="flex items-center gap-2 text-xs text-[#5C615E] dark:text-[#A4A9A5]">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[#5C615E] dark:text-[#A4A9A5] min-w-0">
               <span>Gợi ý khác:</span>
               <button
                 type="button"
@@ -282,7 +282,7 @@ export function WikimediaImagePickerModal({
                   setQuery(trimmedAlt);
                   void runSearch(trimmedAlt);
                 }}
-                className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] hover:border-[#2F5D50] text-[#2F5D50] dark:text-[#7AC4AE] font-medium truncate max-w-[260px]"
+                className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] hover:border-[#2F5D50] text-[#2F5D50] dark:text-[#7AC4AE] font-medium truncate max-w-full sm:max-w-[260px]"
               >
                 {trimmedAlt}
               </button>
@@ -291,7 +291,7 @@ export function WikimediaImagePickerModal({
         </div>
 
         {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+        <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
           {isOffline && (
             <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
               <WifiOff className="w-4 h-4 shrink-0 mt-0.5" />
@@ -351,20 +351,20 @@ export function WikimediaImagePickerModal({
                 />
               </div>
 
-              <div className="p-4 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] space-y-2 text-xs">
+              <div className="p-4 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] space-y-2 text-xs min-w-0">
                 <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300 font-semibold">
                   <ShieldCheck className="w-4 h-4 shrink-0" />
                   <span>Thông tin bản quyền và nguồn ảnh</span>
                 </div>
-                <p className="text-[#1A1C1B] dark:text-[#F2F1EC]">
+                <p className="text-[#1A1C1B] dark:text-[#F2F1EC] break-words [overflow-wrap:anywhere]">
                   <span className="text-[#5C615E] dark:text-[#A4A9A5]">Tên ảnh: </span>
                   <span className="font-medium">{selectedCandidate.attribution.imageTitle}</span>
                 </p>
-                <p className="text-[#1A1C1B] dark:text-[#F2F1EC]">
+                <p className="text-[#1A1C1B] dark:text-[#F2F1EC] break-words [overflow-wrap:anywhere]">
                   <span className="text-[#5C615E] dark:text-[#A4A9A5]">Tác giả: </span>
                   <span>{selectedCandidate.attribution.author}</span>
                 </p>
-                <p className="text-[#1A1C1B] dark:text-[#F2F1EC] flex flex-wrap items-center gap-1.5">
+                <p className="text-[#1A1C1B] dark:text-[#F2F1EC] flex flex-wrap items-center gap-1.5 break-words">
                   <span className="text-[#5C615E] dark:text-[#A4A9A5]">Nguồn: </span>
                   <span>{selectedCandidate.attribution.sourceName}</span>
                   <span>·</span>
@@ -378,7 +378,7 @@ export function WikimediaImagePickerModal({
                     <ExternalLink className="w-3 h-3" />
                   </a>
                 </p>
-                <p className="text-[#1A1C1B] dark:text-[#F2F1EC] flex flex-wrap items-center gap-1.5">
+                <p className="text-[#1A1C1B] dark:text-[#F2F1EC] flex flex-wrap items-center gap-1.5 break-words">
                   <span className="text-[#5C615E] dark:text-[#A4A9A5]">Giấy phép: </span>
                   <span className="font-medium">{selectedCandidate.attribution.licenseName}</span>
                   <span>·</span>
@@ -451,7 +451,7 @@ export function WikimediaImagePickerModal({
                       setSelectedCandidate(item);
                       setDownloadError(null);
                     }}
-                    className="group text-left rounded-xl overflow-hidden border border-[#E6E4DD] dark:border-[#2A2F2C] bg-[#FAFAF8] dark:bg-[#121413] hover:border-[#2F5D50] dark:hover:border-[#4E9A84] transition-colors flex flex-col focus:outline-none focus:ring-2 focus:ring-[#2F5D50]"
+                    className="group w-full min-w-0 text-left rounded-xl overflow-hidden border border-[#E6E4DD] dark:border-[#2A2F2C] bg-[#FAFAF8] dark:bg-[#121413] hover:border-[#2F5D50] dark:hover:border-[#4E9A84] transition-colors flex flex-col focus:outline-none focus:ring-2 focus:ring-[#2F5D50]"
                   >
                     <div className="aspect-[4/3] w-full bg-[#EFECE4] dark:bg-[#1E2220] overflow-hidden">
                       <img
@@ -462,11 +462,11 @@ export function WikimediaImagePickerModal({
                         className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
                       />
                     </div>
-                    <div className="p-2.5 space-y-1 flex-1 flex flex-col justify-between">
-                      <p className="text-xs font-medium text-[#1A1C1B] dark:text-[#F2F1EC] line-clamp-2">
+                    <div className="p-2.5 min-w-0 w-full space-y-1 flex-1 flex flex-col justify-between">
+                      <p className="text-xs font-medium text-[#1A1C1B] dark:text-[#F2F1EC] line-clamp-2 break-words">
                         {item.title}
                       </p>
-                      <div className="text-[11px] text-[#5C615E] dark:text-[#A4A9A5] space-y-0.5">
+                      <div className="text-[11px] text-[#5C615E] dark:text-[#A4A9A5] space-y-0.5 min-w-0">
                         <p className="truncate">
                           {item.attribution.sourceName} · {item.attribution.licenseName}
                         </p>

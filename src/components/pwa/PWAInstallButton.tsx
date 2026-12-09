@@ -42,19 +42,37 @@ export function PWAInstallButton({
         onClick={() => void handleClick()}
         className={
           compact
-            ? 'min-h-[38px] px-3 py-1.5 rounded-xl border border-[#E6E4DD] dark:border-[#2A2F2C] bg-white dark:bg-[#1A1D1B] hover:bg-[#F3F2EE] dark:hover:bg-[#232725] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap transition-colors'
-            : 'min-h-[42px] px-4 py-2 rounded-xl bg-[#2F5D50] hover:bg-[#264C41] dark:bg-[#4E9A84] dark:hover:bg-[#418471] text-white dark:text-[#121413] text-xs font-medium inline-flex items-center gap-2 whitespace-nowrap transition-colors'
+            ? 'min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-xl border border-[#E6E4DD] dark:border-[#2A2F2C] bg-white dark:bg-[#1A1D1B] hover:bg-[#F3F2EE] dark:hover:bg-[#232725] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap max-w-full transition-colors'
+            : 'min-h-[42px] px-4 py-2 rounded-xl bg-[#2F5D50] hover:bg-[#264C41] dark:bg-[#4E9A84] dark:hover:bg-[#418471] text-white dark:text-[#121413] text-xs font-medium inline-flex items-center gap-2 max-w-full transition-colors'
         }
       >
         {canInstallNative ? (
           <>
             <Download className="w-3.5 h-3.5 shrink-0" />
-            <span>{compact ? 'Cài ứng dụng' : 'Cài đặt ứng dụng (PWA)'}</span>
+            <span>
+              {compact ? (
+                <>
+                  <span className="hidden min-[380px]:inline">Cài ứng dụng</span>
+                  <span className="min-[380px]:hidden">Cài app</span>
+                </>
+              ) : (
+                'Cài đặt ứng dụng (PWA)'
+              )}
+            </span>
           </>
         ) : (
           <>
             <Smartphone className="w-3.5 h-3.5 shrink-0" />
-            <span>{compact ? 'Thêm vào MH chính' : 'Hướng dẫn cài vào màn hình chính'}</span>
+            <span>
+              {compact ? (
+                <>
+                  <span className="hidden min-[400px]:inline">Thêm vào MH chính</span>
+                  <span className="min-[400px]:hidden">Cài app</span>
+                </>
+              ) : (
+                'Hướng dẫn cài vào màn hình chính'
+              )}
+            </span>
           </>
         )}
       </button>
@@ -68,11 +86,11 @@ export function PWAInstallButton({
           onClick={() => setShowIosGuide(false)}
         >
           <div
-            className="w-full max-w-md bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] rounded-2xl p-5 sm:p-6 space-y-4 shadow-xl"
+            className="w-full max-w-md max-h-[90dvh] overflow-y-auto overscroll-contain bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] rounded-2xl p-5 sm:p-6 space-y-4 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
-              <div>
+              <div className="min-w-0">
                 <h2 id="pwa-guide-title" className="text-base font-semibold">
                   Cài đặt Sổ Công Thức như ứng dụng
                 </h2>

@@ -810,9 +810,9 @@ export function RecipeForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6 pb-20">
+    <form onSubmit={handleSubmit} className="space-y-6 pb-20 min-w-0">
       {/* Sticky Top Action & Draft Status Bar */}
-      <div className="sticky top-[calc(3.25rem+env(safe-area-inset-top))] lg:top-0 z-20 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-3 bg-[#FAFAF8]/95 dark:bg-[#121413]/95 backdrop-blur-md border-b border-[#E6E4DD] dark:border-[#2A2F2C] flex flex-wrap items-center justify-between gap-3">
+      <div className="sticky top-[calc(3.25rem+env(safe-area-inset-top))] lg:top-0 z-20 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-3 bg-[#FAFAF8]/95 dark:bg-[#121413]/95 backdrop-blur-md border-b border-[#E6E4DD] dark:border-[#2A2F2C] flex flex-wrap items-center justify-between gap-3 min-w-0">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
@@ -859,7 +859,7 @@ export function RecipeForm({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 max-w-full min-w-0">
           <button
             type="button"
             onClick={() => setAiModalOpen(true)}
@@ -909,8 +909,8 @@ export function RecipeForm({
           Phần 1 — Thông tin cơ bản
         </h2>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 min-w-0">
+          <div className="min-w-0">
             <label className="block text-xs font-medium text-[#5C615E] dark:text-[#A4A9A5] mb-1.5">
               Danh mục chính <span className="text-red-600">*</span>
             </label>
@@ -922,7 +922,7 @@ export function RecipeForm({
                     key={cat}
                     type="button"
                     onClick={() => handleMainCategoryChange(cat)}
-                    className={`min-h-[44px] px-2.5 py-2 rounded-xl text-xs font-medium border transition-colors whitespace-nowrap ${
+                    className={`min-h-[44px] min-w-0 px-2 sm:px-2.5 py-2 rounded-xl text-xs font-medium border transition-colors truncate ${
                       active
                         ? 'bg-[#2F5D50] text-white border-[#2F5D50] dark:bg-[#4E9A84] dark:text-[#121413] dark:border-[#4E9A84]'
                         : 'bg-[#FAFAF8] dark:bg-[#121413] text-[#1A1C1B] dark:text-[#F2F1EC] border-[#E6E4DD] dark:border-[#2A2F2C]'
@@ -935,7 +935,7 @@ export function RecipeForm({
             </div>
           </div>
 
-          <div>
+          <div className="min-w-0">
             <label
               htmlFor="recipe-subcategory"
               className="block text-xs font-medium text-[#5C615E] dark:text-[#A4A9A5] mb-1.5"
@@ -952,7 +952,7 @@ export function RecipeForm({
                   fieldProvenance: withFieldProvenance(prev, 'subCategoryId'),
                 }))
               }
-              className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] text-sm text-[#1A1C1B] dark:text-[#F2F1EC] focus:outline-none focus:border-[#2F5D50]"
+              className="w-full max-w-full min-w-0 min-h-[44px] px-3.5 py-2 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] text-sm text-[#1A1C1B] dark:text-[#F2F1EC] focus:outline-none focus:border-[#2F5D50]"
             >
               {filteredSubCategories.map((sub) => (
                 <option key={sub.id} value={sub.id}>
@@ -963,8 +963,8 @@ export function RecipeForm({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 min-w-0">
+          <div className="min-w-0">
             <label
               htmlFor="recipe-name-vi"
               className="block text-xs font-medium text-[#5C615E] dark:text-[#A4A9A5] mb-1.5"
@@ -988,7 +988,7 @@ export function RecipeForm({
             />
           </div>
 
-          <div>
+          <div className="min-w-0">
             <label
               htmlFor="recipe-name-orig"
               className="block text-xs font-medium text-[#5C615E] dark:text-[#A4A9A5] mb-1.5"
@@ -1287,8 +1287,8 @@ export function RecipeForm({
           Phần 3 — Khẩu phần và thời gian
         </h2>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 min-w-0">
+          <div className="min-w-0">
             <label className="block text-xs font-medium text-[#5C615E] dark:text-[#A4A9A5] mb-1.5">
               {formData.mainCategory === 'food' ? 'Số khẩu phần / người ăn' : 'Giá trị sản lượng'}
             </label>
@@ -1303,7 +1303,7 @@ export function RecipeForm({
             />
           </div>
 
-          <div>
+          <div className="min-w-0">
             <label className="block text-xs font-medium text-[#5C615E] dark:text-[#A4A9A5] mb-1.5">
               {formData.mainCategory === 'food' ? 'Đơn vị khẩu phần' : 'Đơn vị sản lượng'}
             </label>
@@ -1313,7 +1313,7 @@ export function RecipeForm({
                 (formData.mainCategory === 'food' ? 'servings' : 'ml')
               }
               onChange={(e) => handleYieldChange({ unit: e.target.value })}
-              className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] text-sm focus:outline-none focus:border-[#2F5D50]"
+              className="w-full max-w-full min-w-0 min-h-[44px] px-3.5 py-2 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] text-sm focus:outline-none focus:border-[#2F5D50]"
             >
               {formData.mainCategory === 'food' ? (
                 <>
@@ -1349,7 +1349,7 @@ export function RecipeForm({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1 min-w-0">
           <div>
             <label className="block text-xs font-medium text-[#5C615E] dark:text-[#A4A9A5] mb-1.5">
               Thời gian chuẩn bị (phút)
@@ -1422,7 +1422,7 @@ export function RecipeForm({
             value={newGroupName}
             onChange={(e) => setNewGroupName(e.target.value)}
             placeholder="Tên nhóm mới (VD: Phần nước dùng, Phần sốt)..."
-            className="flex-1 min-w-[200px] min-h-[40px] px-3 py-1.5 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs focus:outline-none focus:border-[#2F5D50]"
+            className="w-full sm:flex-1 min-w-0 sm:min-w-[200px] min-h-[40px] px-3 py-1.5 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs focus:outline-none focus:border-[#2F5D50]"
           />
           <button
             type="button"
@@ -1500,7 +1500,7 @@ export function RecipeForm({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 min-w-0">
                   <div className="sm:col-span-4">
                     <input
                       type="text"
@@ -1549,7 +1549,7 @@ export function RecipeForm({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center min-w-0">
                   <div className="sm:col-span-4">
                     <input
                       type="text"
@@ -1583,7 +1583,7 @@ export function RecipeForm({
                             groupId: e.target.value || null,
                           })
                         }
-                        className="w-full min-h-[38px] px-2.5 py-1 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs"
+                        className="w-full max-w-full min-w-0 min-h-[38px] px-2.5 py-1 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs"
                       >
                         <option value="">Không nhóm</option>
                         {formData.ingredientGroups.map((g) => (
@@ -1613,8 +1613,8 @@ export function RecipeForm({
                 {(() => {
                   const resolvedCls = resolveIngredientClassification(ing);
                   return (
-                    <div className="flex flex-wrap items-center gap-3 pt-0.5 text-xs text-[#5C615E] dark:text-[#A4A9A5]">
-                      <div className="inline-flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-3 pt-0.5 text-xs text-[#5C615E] dark:text-[#A4A9A5] min-w-0">
+                      <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 min-w-0 max-w-full">
                         <label
                           htmlFor={`ing-role-${ing.id}`}
                           className="text-[11px] font-medium whitespace-nowrap"
@@ -1638,7 +1638,7 @@ export function RecipeForm({
                               });
                             }
                           }}
-                          className="min-h-[34px] px-2.5 py-1 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs text-[#1A1C1B] dark:text-[#F2F1EC]"
+                          className="max-w-full min-w-0 min-h-[38px] px-2.5 py-1 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs text-[#1A1C1B] dark:text-[#F2F1EC]"
                         >
                           <option value="">
                             Tự động ({INGREDIENT_ROLE_LABELS[resolvedCls.role]})
@@ -1774,7 +1774,7 @@ export function RecipeForm({
                   className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] text-sm focus:outline-none focus:border-[#2F5D50]"
                 />
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 min-w-0">
                   <input
                     type="number"
                     min="0"
@@ -1793,7 +1793,7 @@ export function RecipeForm({
                     className="w-full min-h-[40px] px-3 py-1.5 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs tabular-nums focus:outline-none focus:border-[#2F5D50]"
                   />
 
-                  <div className="flex gap-1.5">
+                  <div className="flex gap-1.5 min-w-0">
                     <input
                       type="number"
                       value={step.temperature ?? ''}
@@ -1806,7 +1806,7 @@ export function RecipeForm({
                         });
                       }}
                       placeholder="Nhiệt độ"
-                      className="flex-1 min-h-[40px] px-3 py-1.5 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs tabular-nums focus:outline-none focus:border-[#2F5D50]"
+                      className="flex-1 min-w-0 min-h-[40px] px-3 py-1.5 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs tabular-nums focus:outline-none focus:border-[#2F5D50]"
                     />
                     <select
                       value={step.temperatureUnit}
@@ -1815,7 +1815,7 @@ export function RecipeForm({
                           temperatureUnit: e.target.value as 'C' | 'F',
                         })
                       }
-                      className="min-h-[40px] px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs"
+                      className="min-h-[40px] px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs shrink-0"
                     >
                       <option value="C">°C</option>
                       <option value="F">°F</option>
@@ -1976,7 +1976,7 @@ export function RecipeForm({
           Phần 7 — Nguồn công thức
         </h2>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 min-w-0">
           <div>
             <label className="block text-xs font-medium text-[#5C615E] dark:text-[#A4A9A5] mb-1.5">
               URL nguồn (nếu có)
@@ -2055,7 +2055,7 @@ export function RecipeForm({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-[#5C615E] dark:text-[#A4A9A5] tabular-nums">
-          <span>
+          <span className="min-w-0 break-words">
             Nguồn dữ liệu: {formData.provenance} · Trạng thái kiểm tra: {formData.reviewStatus}
             {formData.source.importDate
               ? ` · Nhập lúc ${new Date(formData.source.importDate).toLocaleDateString('vi-VN')}`
@@ -2102,10 +2102,10 @@ export function RecipeForm({
           aria-modal="true"
           aria-labelledby="duplicate-dialog-title"
         >
-          <div className="w-full max-w-lg bg-white dark:bg-[#1A1D1B] rounded-2xl border border-[#E6E4DD] dark:border-[#2A2F2C] p-5 sm:p-6 shadow-xl space-y-4">
+          <div className="w-full max-w-lg max-h-[90dvh] overflow-y-auto overscroll-contain bg-white dark:bg-[#1A1D1B] rounded-2xl border border-[#E6E4DD] dark:border-[#2A2F2C] p-5 sm:p-6 shadow-xl space-y-4">
             <div className="flex items-start gap-2.5">
               <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-              <div>
+              <div className="min-w-0">
                 <h3
                   id="duplicate-dialog-title"
                   className="text-base font-semibold text-[#1A1C1B] dark:text-[#F2F1EC]"
@@ -2118,11 +2118,11 @@ export function RecipeForm({
               </div>
             </div>
 
-            <div className="max-h-52 overflow-y-auto space-y-2">
+            <div className="max-h-52 overflow-y-auto overscroll-contain space-y-2">
               {duplicateCandidates.map((cand) => (
                 <div
                   key={cand.recipe.id}
-                  className="p-3 rounded-xl border border-[#E6E4DD] dark:border-[#2A2F2C] bg-[#FAFAF8] dark:bg-[#121413] flex items-center justify-between gap-2"
+                  className="p-3 rounded-xl border border-[#E6E4DD] dark:border-[#2A2F2C] bg-[#FAFAF8] dark:bg-[#121413] flex flex-wrap items-center justify-between gap-2 min-w-0"
                 >
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-[#1A1C1B] dark:text-[#F2F1EC] truncate">
@@ -2196,14 +2196,14 @@ export function RecipeForm({
             <X className="w-5 h-5" />
           </button>
           <div
-            className="max-w-4xl max-h-[85vh] w-full h-full flex items-center justify-center"
+            className="max-w-4xl max-h-[85dvh] w-full h-full flex items-center justify-center"
             onClick={(e) => e.stopPropagation()}
           >
             <RecipeImageView
               imageId={fullscreenImageId}
               mainCategory={formData.mainCategory}
               alt="Xem ảnh toàn màn hình"
-              className="max-w-full max-h-[85vh] w-auto h-auto rounded-xl object-contain"
+              className="max-w-full max-h-[85dvh] w-auto h-auto rounded-xl object-contain"
             />
           </div>
         </div>

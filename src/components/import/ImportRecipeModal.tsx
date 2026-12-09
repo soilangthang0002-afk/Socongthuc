@@ -195,7 +195,11 @@ export function ImportRecipeModal({
     if (open && !wasOpen) {
       setMode(initialMode);
       setConfirmClosePrompt(false);
-      if (initialMode === 'url') {
+      if (
+        initialMode === 'url' &&
+        typeof window !== 'undefined' &&
+        !window.matchMedia('(hover: none) and (pointer: coarse)').matches
+      ) {
         requestAnimationFrame(() => {
           urlInputRef.current?.focus();
         });
@@ -905,7 +909,7 @@ export function ImportRecipeModal({
       aria-modal="true"
       aria-labelledby="import-modal-title"
     >
-      <div className="w-full sm:max-w-2xl bg-white dark:bg-[#1A1D1B] rounded-t-3xl sm:rounded-2xl border border-[#E6E4DD] dark:border-[#2A2F2C] p-5 sm:p-6 shadow-xl max-h-[92vh] overflow-y-auto space-y-4">
+      <div className="w-full sm:max-w-2xl bg-white dark:bg-[#1A1D1B] rounded-t-3xl sm:rounded-2xl border border-[#E6E4DD] dark:border-[#2A2F2C] p-5 sm:p-6 shadow-xl max-h-[92dvh] overflow-y-auto overscroll-contain space-y-4">
         {/* Header */}
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
@@ -1034,8 +1038,8 @@ export function ImportRecipeModal({
           >
             <div className="flex items-start gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600 dark:text-red-400" />
-              <div className="space-y-1">
-                <p className="font-semibold">
+              <div className="min-w-0 space-y-1">
+                <p className="font-semibold break-words">
                   {status === 'cancelled'
                     ? 'Đã hủy nhập công thức'
                     : errorCode === 'FACEBOOK_POST_ACCESS_RESTRICTED'
@@ -1056,7 +1060,7 @@ export function ImportRecipeModal({
                                 : 'Không thể lấy nội dung từ website'
                           : 'Không thể tự động trích xuất'}
                 </p>
-                <p className="leading-relaxed">{errorMessage}</p>
+                <p className="leading-relaxed break-words [overflow-wrap:anywhere]">{errorMessage}</p>
               </div>
             </div>
 
@@ -1142,12 +1146,12 @@ export function ImportRecipeModal({
                   onClick={() => void handleSelectCandidateRecipe(cand.title, idx)}
                   className="w-full text-left p-3.5 rounded-xl border border-[#E6E4DD] dark:border-[#2A2F2C] bg-[#FAFAF8] dark:bg-[#121413] hover:border-[#2F5D50] dark:hover:border-[#4E9A84] transition-colors flex items-center justify-between gap-3"
                 >
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium text-[#1A1C1B] dark:text-[#F2F1EC] truncate">
                       {cand.title}
                     </p>
                     {cand.summary && (
-                      <p className="text-xs text-[#5C615E] dark:text-[#A4A9A5] line-clamp-2 mt-0.5">
+                      <p className="text-xs text-[#5C615E] dark:text-[#A4A9A5] line-clamp-2 mt-0.5 break-words">
                         {cand.summary}
                       </p>
                     )}
@@ -1235,17 +1239,17 @@ export function ImportRecipeModal({
                   className="mt-1 w-4 h-4 accent-[#2F5D50]"
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-[#1A1C1B] dark:text-[#F2F1EC]">
+                  <p className="text-sm font-semibold text-[#1A1C1B] dark:text-[#F2F1EC] break-words">
                     {extracted.vietnameseName || extracted.originalName || '(Chưa xác định tên)'}
                   </p>
                   {extracted.originalName &&
                     extracted.originalName !== extracted.vietnameseName && (
-                      <p className="text-xs text-[#5C615E] dark:text-[#A4A9A5]">
+                      <p className="text-xs text-[#5C615E] dark:text-[#A4A9A5] break-words">
                         Tên gốc: {extracted.originalName}
                       </p>
                     )}
                   {extracted.description && (
-                    <p className="text-xs text-[#5C615E] dark:text-[#A4A9A5] mt-1 line-clamp-3">
+                    <p className="text-xs text-[#5C615E] dark:text-[#A4A9A5] mt-1 line-clamp-3 break-words">
                       {extracted.description}
                     </p>
                   )}
@@ -1458,11 +1462,11 @@ export function ImportRecipeModal({
                     />
                     <div className="flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-medium text-[#1A1C1B] dark:text-[#F2F1EC]">
+                        <span className="font-medium text-[#1A1C1B] dark:text-[#F2F1EC] break-words">
                           {[ing.quantity, ing.unit, ing.nameVi].filter(Boolean).join(' ')}
                         </span>
                         {ing.nameCs && (
-                          <span className="text-[#5C615E] dark:text-[#A4A9A5]">
+                          <span className="text-[#5C615E] dark:text-[#A4A9A5] break-words">
                             (CZ: {ing.nameCs})
                           </span>
                         )}
@@ -1474,12 +1478,12 @@ export function ImportRecipeModal({
                         )}
                       </div>
                       {ing.originalName && ing.originalName !== ing.nameVi && (
-                        <p className="text-[11px] text-[#5C615E] dark:text-[#A4A9A5]">
+                        <p className="text-[11px] text-[#5C615E] dark:text-[#A4A9A5] break-words">
                           Gốc: {ing.originalName}
                         </p>
                       )}
                       {ing.uncertaintyReason && (
-                        <p className="text-[11px] text-amber-700 dark:text-amber-300">
+                        <p className="text-[11px] text-amber-700 dark:text-amber-300 break-words">
                           Lưu ý: {ing.uncertaintyReason}
                         </p>
                       )}
@@ -1519,14 +1523,14 @@ export function ImportRecipeModal({
                       className="mt-0.5 w-3.5 h-3.5 accent-[#2F5D50]"
                     />
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-semibold text-[#2F5D50] dark:text-[#7AC4AE]">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-semibold text-[#2F5D50] dark:text-[#7AC4AE] break-words">
                           Bước {idx + 1}
                           {st.title ? ` — ${st.title}` : ''}
                         </span>
                         <ConfidenceTag level={st.confidence} />
                       </div>
-                      <p className="text-[#1A1C1B] dark:text-[#F2F1EC] mt-0.5 leading-relaxed">
+                      <p className="text-[#1A1C1B] dark:text-[#F2F1EC] mt-0.5 leading-relaxed break-words [overflow-wrap:anywhere]">
                         {st.description}
                       </p>
                     </div>

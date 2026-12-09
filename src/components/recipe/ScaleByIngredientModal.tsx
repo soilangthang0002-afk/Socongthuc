@@ -580,7 +580,7 @@ export function ScaleByIngredientModal({
       aria-modal="true"
       aria-labelledby="smart-scaling-title"
     >
-      <div className="w-full sm:max-w-3xl max-h-[92vh] bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] rounded-t-2xl sm:rounded-2xl shadow-xl flex flex-col overflow-hidden">
+      <div className="w-full sm:max-w-3xl max-h-[92dvh] bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] rounded-t-2xl sm:rounded-2xl shadow-xl flex flex-col overflow-hidden">
         {/* Header */}
         <header className="px-4 sm:px-6 py-4 border-b border-[#E6E4DD] dark:border-[#2A2F2C] flex items-center justify-between gap-3 shrink-0">
           <div className="min-w-0">
@@ -608,7 +608,7 @@ export function ScaleByIngredientModal({
         </header>
 
         {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-5">
+        <div className="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-6 py-4 space-y-5">
           {recipe.ingredients.length === 0 ? (
             <div className="p-4 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] text-sm text-[#5C615E] dark:text-[#A4A9A5]">
               Công thức này chưa có nguyên liệu nào để tính tỷ lệ.
@@ -725,7 +725,7 @@ export function ScaleByIngredientModal({
                             </p>
                           </div>
 
-                          <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full sm:shrink-0">
                             <select
                               aria-label={`Vai trò cho ${ing.nameVi || 'nguyên liệu'}`}
                               value={cls.role}
@@ -734,7 +734,7 @@ export function ScaleByIngredientModal({
                                   role: e.target.value as IngredientRole,
                                 })
                               }
-                              className="min-h-[38px] px-2.5 py-1 rounded-lg bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs font-medium"
+                              className="max-w-full min-w-0 min-h-[38px] px-2.5 py-1 rounded-lg bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs font-medium"
                             >
                               {ALL_ROLES.map((r) => (
                                 <option key={r} value={r}>
@@ -876,8 +876,8 @@ export function ScaleByIngredientModal({
                             </div>
                           )}
 
-                          <div className="flex flex-wrap items-stretch gap-2">
-                            <div className="flex-1 min-w-[150px]">
+                          <div className="flex flex-wrap items-stretch gap-2 min-w-0 max-w-full">
+                            <div className="flex-1 min-w-[min(150px,100%)] min-w-0">
                               <input
                                 id="actual-ingredient-qty-input"
                                 type="text"
@@ -899,7 +899,7 @@ export function ScaleByIngredientModal({
                                 aria-label="Đơn vị thực tế"
                                 value={actualUnit || selectedRefIngredient.unit.trim()}
                                 onChange={(e) => setActualUnit(e.target.value)}
-                                className="min-h-[44px] px-3 py-2 rounded-xl bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] text-sm font-medium focus:outline-none focus:border-[#2F5D50]"
+                                className="max-w-full min-w-0 min-h-[44px] px-3 py-2 rounded-xl bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] text-sm font-medium focus:outline-none focus:border-[#2F5D50]"
                               >
                                 {compatibleInputUnits.map((u) => (
                                   <option key={u} value={u}>
@@ -966,7 +966,7 @@ export function ScaleByIngredientModal({
                               </p>
                             </div>
 
-                            <div className="flex items-center gap-2 shrink-0">
+                            <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full sm:shrink-0">
                               <input
                                 type="text"
                                 inputMode="decimal"
@@ -978,7 +978,7 @@ export function ScaleByIngredientModal({
                                   })
                                 }
                                 placeholder="Để trống"
-                                className="w-28 min-h-[42px] px-3 py-1.5 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs font-semibold tabular-nums focus:outline-none focus:border-[#2F5D50]"
+                                className="w-24 sm:w-28 min-w-0 min-h-[42px] px-3 py-1.5 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs font-semibold tabular-nums focus:outline-none focus:border-[#2F5D50]"
                               />
                               {compat.length > 1 ? (
                                 <select
@@ -989,7 +989,7 @@ export function ScaleByIngredientModal({
                                       unit: e.target.value,
                                     })
                                   }
-                                  className="min-h-[42px] px-2.5 py-1.5 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs font-medium"
+                                  className="max-w-full min-w-0 min-h-[42px] px-2.5 py-1.5 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs font-medium"
                                 >
                                   {compat.map((u) => (
                                     <option key={u} value={u}>
@@ -1100,7 +1100,7 @@ export function ScaleByIngredientModal({
                                   </p>
                                 </div>
 
-                                <div className="flex items-center gap-2 shrink-0">
+                                <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full sm:shrink-0">
                                   <input
                                     type="text"
                                     inputMode="decimal"
@@ -1111,7 +1111,7 @@ export function ScaleByIngredientModal({
                                         quantityInput: e.target.value,
                                       })
                                     }
-                                    className="w-28 min-h-[42px] px-3 py-1.5 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs font-semibold tabular-nums focus:outline-none focus:border-[#2F5D50]"
+                                    className="w-24 sm:w-28 min-w-0 min-h-[42px] px-3 py-1.5 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs font-semibold tabular-nums focus:outline-none focus:border-[#2F5D50]"
                                   />
                                   {compat.length > 1 ? (
                                     <select
@@ -1122,7 +1122,7 @@ export function ScaleByIngredientModal({
                                           unit: e.target.value,
                                         })
                                       }
-                                      className="min-h-[42px] px-2.5 py-1.5 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs font-medium"
+                                      className="max-w-full min-w-0 min-h-[42px] px-2.5 py-1.5 rounded-xl bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs font-medium"
                                     >
                                       {compat.map((u) => (
                                         <option key={u} value={u}>
@@ -1303,25 +1303,25 @@ export function ScaleByIngredientModal({
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
             <button
               type="button"
               onClick={onReturnToOriginal}
-              className="min-h-[44px] px-3.5 py-2 rounded-xl bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 hover:bg-[#F3F2EE] dark:hover:bg-[#232725] whitespace-nowrap"
+              className="min-h-[44px] max-w-full px-3.5 py-2 rounded-xl bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 hover:bg-[#F3F2EE] dark:hover:bg-[#232725]"
             >
-              <RotateCcw className="w-4 h-4" />
+              <RotateCcw className="w-4 h-4 shrink-0" />
               <span>Quay lại công thức gốc</span>
             </button>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 max-w-full min-w-0">
               {!showSaveNameBar && (
                 <button
                   type="button"
                   disabled={!canProceedWithAdjusted}
                   onClick={handleOpenSaveBar}
-                  className="min-h-[44px] px-3.5 py-2 rounded-xl bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 hover:bg-[#F3F2EE] dark:hover:bg-[#232725] disabled:opacity-50 whitespace-nowrap"
+                  className="min-h-[44px] max-w-full px-3.5 py-2 rounded-xl bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 hover:bg-[#F3F2EE] dark:hover:bg-[#232725] disabled:opacity-50"
                 >
-                  <BookmarkPlus className="w-4 h-4" />
+                  <BookmarkPlus className="w-4 h-4 shrink-0" />
                   <span>Lưu công thức mới</span>
                 </button>
               )}
@@ -1330,9 +1330,9 @@ export function ScaleByIngredientModal({
                 type="button"
                 disabled={!canProceedWithAdjusted}
                 onClick={handleClickContinueCooking}
-                className="min-h-[44px] px-4 py-2 rounded-xl bg-[#2F5D50] dark:bg-[#4E9A84] text-white dark:text-[#121413] text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 disabled:opacity-50 whitespace-nowrap"
+                className="min-h-[44px] max-w-full px-4 py-2 rounded-xl bg-[#2F5D50] dark:bg-[#4E9A84] text-white dark:text-[#121413] text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 disabled:opacity-50"
               >
-                <ChefHat className="w-4 h-4" />
+                <ChefHat className="w-4 h-4 shrink-0" />
                 <span>Tiếp tục nấu</span>
               </button>
             </div>

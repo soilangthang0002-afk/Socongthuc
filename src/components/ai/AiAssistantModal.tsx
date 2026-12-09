@@ -544,7 +544,7 @@ export function AiAssistantModal({
       aria-modal="true"
       aria-labelledby="ai-assistant-title"
     >
-      <div className="w-full sm:max-w-3xl bg-white dark:bg-[#1A1D1B] rounded-t-3xl sm:rounded-2xl border border-[#E6E4DD] dark:border-[#2A2F2C] shadow-xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div className="w-full sm:max-w-3xl bg-white dark:bg-[#1A1D1B] rounded-t-3xl sm:rounded-2xl border border-[#E6E4DD] dark:border-[#2A2F2C] shadow-xl max-h-[92dvh] flex flex-col overflow-hidden">
         {/* Header */}
         <div className="px-5 py-4 border-b border-[#E6E4DD] dark:border-[#2A2F2C] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -573,7 +573,7 @@ export function AiAssistantModal({
         </div>
 
         {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-5">
+        <div className="flex-1 overflow-y-auto overscroll-contain p-5 space-y-5">
           {/* Privacy & Consent Notice */}
           <div className="p-3.5 rounded-xl bg-[#F3F2EE] dark:bg-[#232725] text-xs text-[#404442] dark:text-[#C5C9C6] space-y-2">
             <div className="flex items-start gap-2">
@@ -794,16 +794,16 @@ export function AiAssistantModal({
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                        <div className="p-2.5 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C]">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs min-w-0">
+                        <div className="p-2.5 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] min-w-0">
                           <p className="text-[11px] text-[#5C615E] dark:text-[#A4A9A5]">
                             Hiện tại ({direction === 'cs_to_vi' ? 'Tiếng Việt' : 'Tiếng Séc'})
                           </p>
-                          <p className="mt-0.5 font-medium">
+                          <p className="mt-0.5 font-medium break-words">
                             {targetCurrent || '(Trống)'}
                           </p>
                         </div>
-                        <div className="p-2.5 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C]">
+                        <div className="p-2.5 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] min-w-0">
                           <label className="block text-[11px] text-[#5C615E] dark:text-[#A4A9A5] mb-1">
                             Gợi ý ({direction === 'cs_to_vi' ? 'Tiếng Việt' : 'Tiếng Séc'} · có thể sửa)
                           </label>
@@ -811,7 +811,7 @@ export function AiAssistantModal({
                             type="text"
                             value={dec.editedValue}
                             onChange={(e) => updateDecisionValue(key, e.target.value)}
-                            className="w-full min-h-[34px] px-2 py-1 rounded border border-[#E6E4DD] dark:border-[#2A2F2C] bg-[#FAFAF8] dark:bg-[#121413] text-xs"
+                            className="w-full min-h-[38px] px-2.5 py-1.5 rounded border border-[#E6E4DD] dark:border-[#2A2F2C] bg-[#FAFAF8] dark:bg-[#121413] text-xs"
                           />
                           {direction === 'bilingual' && (
                             <input
@@ -821,7 +821,7 @@ export function AiAssistantModal({
                                 updateDecisionValue(key, dec.editedValue, e.target.value)
                               }
                               placeholder="Tên tiếng Việt"
-                              className="mt-1.5 w-full min-h-[34px] px-2 py-1 rounded border border-[#E6E4DD] dark:border-[#2A2F2C] bg-[#FAFAF8] dark:bg-[#121413] text-xs"
+                              className="mt-1.5 w-full min-h-[38px] px-2.5 py-1.5 rounded border border-[#E6E4DD] dark:border-[#2A2F2C] bg-[#FAFAF8] dark:bg-[#121413] text-xs"
                             />
                           )}
                         </div>
@@ -915,19 +915,19 @@ export function AiAssistantModal({
                       <span className="font-semibold">Nguyên liệu: {orig.nameVi}</span>
                       <ConfidenceText confidence={item.confidence} />
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                      <div className="p-2 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C]">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs min-w-0">
+                      <div className="p-2 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] min-w-0">
                         <p className="text-[11px] text-[#5C615E]">Hiện tại</p>
-                        <p className="mt-0.5">{orig.nameVi} {orig.preparationNote ? `· ${orig.preparationNote}` : ''}</p>
+                        <p className="mt-0.5 break-words">{orig.nameVi} {orig.preparationNote ? `· ${orig.preparationNote}` : ''}</p>
                       </div>
-                      <div className="p-2 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] space-y-1.5">
+                      <div className="p-2 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] space-y-1.5 min-w-0">
                         <input
                           type="text"
                           value={dec.editedValue}
                           onChange={(e) =>
                             updateDecisionValue(key, e.target.value, dec.editedSecondaryValue)
                           }
-                          className="w-full px-2 py-1 rounded border border-[#E6E4DD] dark:border-[#2A2F2C] bg-[#FAFAF8] dark:bg-[#121413] text-xs"
+                          className="w-full min-h-[38px] px-2.5 py-1.5 rounded border border-[#E6E4DD] dark:border-[#2A2F2C] bg-[#FAFAF8] dark:bg-[#121413] text-xs"
                         />
                         <input
                           type="text"
@@ -936,7 +936,7 @@ export function AiAssistantModal({
                             updateDecisionValue(key, dec.editedValue, e.target.value)
                           }
                           placeholder="Ghi chú sơ chế"
-                          className="w-full px-2 py-1 rounded border border-[#E6E4DD] dark:border-[#2A2F2C] bg-[#FAFAF8] dark:bg-[#121413] text-xs"
+                          className="w-full min-h-[38px] px-2.5 py-1.5 rounded border border-[#E6E4DD] dark:border-[#2A2F2C] bg-[#FAFAF8] dark:bg-[#121413] text-xs"
                         />
                       </div>
                     </div>
@@ -1244,26 +1244,26 @@ function ReviewFieldCard({
       }`}
     >
       <p className="font-semibold">{label}</p>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        <div className="p-2.5 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C]">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 min-w-0">
+        <div className="p-2.5 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] min-w-0">
           <p className="text-[11px] text-[#5C615E] dark:text-[#A4A9A5]">Hiện tại</p>
-          <p className="mt-0.5 whitespace-pre-line">{originalValue || '(Trống)'}</p>
+          <p className="mt-0.5 whitespace-pre-line break-words">{originalValue || '(Trống)'}</p>
         </div>
-        <div className="p-2.5 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C]">
+        <div className="p-2.5 rounded-lg bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] min-w-0">
           <p className="text-[11px] text-[#5C615E] dark:text-[#A4A9A5] mb-1">Gợi ý (có thể sửa)</p>
           {multiline ? (
             <textarea
               rows={3}
               value={editedValue}
               onChange={(e) => onChangeValue(e.target.value)}
-              className="w-full px-2 py-1 rounded border border-[#E6E4DD] dark:border-[#2A2F2C] bg-[#FAFAF8] dark:bg-[#121413] text-xs"
+              className="w-full px-2.5 py-1.5 rounded border border-[#E6E4DD] dark:border-[#2A2F2C] bg-[#FAFAF8] dark:bg-[#121413] text-xs"
             />
           ) : (
             <input
               type="text"
               value={editedValue}
               onChange={(e) => onChangeValue(e.target.value)}
-              className="w-full px-2 py-1 rounded border border-[#E6E4DD] dark:border-[#2A2F2C] bg-[#FAFAF8] dark:bg-[#121413] text-xs"
+              className="w-full min-h-[38px] px-2.5 py-1.5 rounded border border-[#E6E4DD] dark:border-[#2A2F2C] bg-[#FAFAF8] dark:bg-[#121413] text-xs"
             />
           )}
         </div>

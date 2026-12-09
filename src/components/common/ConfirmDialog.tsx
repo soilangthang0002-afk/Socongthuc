@@ -30,22 +30,22 @@ export function ConfirmDialog({
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
     >
-      <div className="w-full sm:max-w-md bg-white dark:bg-[#1A1D1B] rounded-t-3xl sm:rounded-2xl border border-[#E6E4DD] dark:border-[#2A2F2C] p-6 shadow-xl">
+      <div className="w-full sm:max-w-md max-h-[90dvh] overflow-y-auto overscroll-contain bg-white dark:bg-[#1A1D1B] rounded-t-3xl sm:rounded-2xl border border-[#E6E4DD] dark:border-[#2A2F2C] p-6 shadow-xl">
         <div className="flex items-start justify-between gap-4">
-          <div className="flex items-start gap-3">
+          <div className="flex items-start gap-3 min-w-0">
             {destructive && (
               <div className="w-10 h-10 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
                 <AlertTriangle className="w-5 h-5" />
               </div>
             )}
-            <div>
+            <div className="min-w-0">
               <h3
                 id="confirm-dialog-title"
-                className="text-lg font-semibold text-[#1A1C1B] dark:text-[#F2F1EC]"
+                className="text-lg font-semibold text-[#1A1C1B] dark:text-[#F2F1EC] break-words"
               >
                 {title}
               </h3>
-              <p className="mt-1.5 text-sm text-[#5C615E] dark:text-[#A4A9A5] leading-relaxed">
+              <p className="mt-1.5 text-sm text-[#5C615E] dark:text-[#A4A9A5] leading-relaxed break-words">
                 {description}
               </p>
             </div>

@@ -440,7 +440,7 @@ export function RecipeDetailView({
     Object.keys(unitOverrides).length > 0;
 
   return (
-    <article className="space-y-6 pb-16">
+    <article className="space-y-6 pb-16 min-w-0">
       {/* Top Action Bar */}
       <div className="no-print flex flex-wrap items-center justify-between gap-2.5">
         <button
@@ -549,8 +549,8 @@ export function RecipeDetailView({
 
       {/* Hero Header & Gallery */}
       <section className="bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] rounded-2xl overflow-hidden">
-        <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
-          <div className="lg:col-span-5 relative aspect-[4/3] lg:aspect-auto lg:min-h-[300px]">
+        <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch min-w-0">
+          <div className="lg:col-span-5 min-w-0 relative aspect-[4/3] lg:aspect-auto lg:min-h-[300px]">
             <button
               type="button"
               onClick={() =>
@@ -568,26 +568,26 @@ export function RecipeDetailView({
             </button>
           </div>
 
-          <div className="lg:col-span-7 p-5 sm:p-7 flex flex-col justify-between gap-5">
-            <div>
-              <p className="text-xs font-medium text-[#2F5D50] dark:text-[#7AC4AE]">
+          <div className="lg:col-span-7 min-w-0 p-5 sm:p-7 flex flex-col justify-between gap-5">
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-[#2F5D50] dark:text-[#7AC4AE] break-words">
                 {mainCatLabel}
                 {subCat ? ` · ${subCat.name}` : ''}
                 {recipe.isSample ? ' · Dữ liệu mẫu' : ''}
               </p>
 
-              <h1 className="mt-2 font-display text-2xl sm:text-3xl font-semibold text-[#1A1C1B] dark:text-[#F2F1EC] text-balance">
+              <h1 className="mt-2 font-display text-2xl sm:text-3xl font-semibold text-[#1A1C1B] dark:text-[#F2F1EC] text-balance break-words">
                 {recipe.vietnameseName}
               </h1>
 
               {recipe.originalName && (
-                <p className="mt-1 text-sm italic text-[#5C615E] dark:text-[#A4A9A5]">
+                <p className="mt-1 text-sm italic text-[#5C615E] dark:text-[#A4A9A5] break-words">
                   {recipe.originalName}
                 </p>
               )}
 
               {recipe.description && (
-                <p className="mt-3 text-sm text-[#404442] dark:text-[#C5C9C6] leading-relaxed">
+                <p className="mt-3 text-sm text-[#404442] dark:text-[#C5C9C6] leading-relaxed break-words">
                   {recipe.description}
                 </p>
               )}
@@ -656,9 +656,9 @@ export function RecipeDetailView({
       </section>
 
       {/* Ingredients & Steps Split */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start min-w-0">
         {/* Ingredients + Scaling + Unit Conversion Panel */}
-        <section className="lg:col-span-5 bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] rounded-2xl p-5 sm:p-6 space-y-4">
+        <section className="lg:col-span-5 min-w-0 bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-semibold">Nguyên liệu</h2>
 
@@ -679,9 +679,9 @@ export function RecipeDetailView({
           </div>
 
           {activeIngredientSession ? (
-            <div className="no-print rounded-xl bg-[#EBF2EF] dark:bg-[#21352E] border border-[#C9DED5] dark:border-[#2E4D42] p-3.5 space-y-2.5">
-              <div className="flex items-start justify-between gap-2">
-                <div className="space-y-0.5 text-xs text-[#1D3E35] dark:text-[#D5ECE4]">
+            <div className="no-print rounded-xl bg-[#EBF2EF] dark:bg-[#21352E] border border-[#C9DED5] dark:border-[#2E4D42] p-3.5 space-y-2.5 min-w-0">
+              <div className="flex items-start justify-between gap-2 min-w-0">
+                <div className="min-w-0 space-y-0.5 text-xs text-[#1D3E35] dark:text-[#D5ECE4] break-words">
                   <p className="font-semibold">
                     {activeIngredientSession.result.mode === 'main_total'
                       ? 'Đang hiển thị theo tổng nguyên liệu chính'
@@ -783,7 +783,7 @@ export function RecipeDetailView({
                       <Minus className="w-4 h-4" />
                     </button>
 
-                    <div className="flex-1 min-w-[110px] flex items-center gap-1.5">
+                    <div className="flex-1 min-w-[min(110px,100%)] min-w-0 flex items-center gap-1.5">
                       <input
                         type="text"
                         inputMode="decimal"
@@ -794,7 +794,7 @@ export function RecipeDetailView({
                         }
                         value={yieldInputText}
                         onChange={(e) => handleYieldTextChange(e.target.value)}
-                        className={`w-full min-h-[44px] px-3 py-2 rounded-xl bg-white dark:bg-[#1A1D1B] border text-sm font-semibold text-center tabular-nums focus:outline-none ${
+                        className={`w-full min-w-0 min-h-[44px] px-3 py-2 rounded-xl bg-white dark:bg-[#1A1D1B] border text-sm font-semibold text-center tabular-nums focus:outline-none ${
                           yieldInputError
                             ? 'border-red-500 text-red-700 dark:text-red-300'
                             : 'border-[#E6E4DD] dark:border-[#2A2F2C] focus:border-[#2F5D50]'
@@ -806,7 +806,7 @@ export function RecipeDetailView({
                           aria-label="Đơn vị sản lượng"
                           value={targetYieldUnit}
                           onChange={(e) => handleYieldUnitChange(e.target.value)}
-                          className="min-h-[44px] px-2.5 py-2 rounded-xl bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs font-medium focus:outline-none focus:border-[#2F5D50]"
+                          className="max-w-full min-w-0 shrink-0 min-h-[44px] px-2.5 py-2 rounded-xl bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs font-medium focus:outline-none focus:border-[#2F5D50]"
                         >
                           {compatibleYieldUnits.map((u) => (
                             <option key={u} value={u}>
@@ -988,8 +988,8 @@ export function RecipeDetailView({
         </section>
 
         {/* Steps & Notes Panel */}
-        <div className="lg:col-span-7 space-y-6">
-          <section className="bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] rounded-2xl p-5 sm:p-6 space-y-4">
+        <div className="lg:col-span-7 min-w-0 space-y-6">
+          <section className="bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] rounded-2xl p-5 sm:p-6 space-y-4 min-w-0">
             <h2 className="text-lg font-semibold">Các bước thực hiện</h2>
 
             {recipe.steps.length === 0 ? (
@@ -1001,10 +1001,10 @@ export function RecipeDetailView({
                 {recipe.steps.map((step, idx) => (
                   <li
                     key={step.id}
-                    className="pb-5 last:pb-0 border-b last:border-b-0 border-[#F0EFEA] dark:border-[#242826] space-y-2"
+                    className="pb-5 last:pb-0 border-b last:border-b-0 border-[#F0EFEA] dark:border-[#242826] space-y-2 min-w-0"
                   >
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <h3 className="text-sm font-semibold text-[#1A1C1B] dark:text-[#F2F1EC]">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2 min-w-0">
+                      <h3 className="min-w-0 text-sm font-semibold text-[#1A1C1B] dark:text-[#F2F1EC] break-words">
                         <span className="text-[#2F5D50] dark:text-[#7AC4AE] tabular-nums mr-1.5">
                           {idx + 1}.
                         </span>
@@ -1025,7 +1025,7 @@ export function RecipeDetailView({
                     </div>
 
                     {step.description && (
-                      <p className="text-sm text-[#353836] dark:text-[#D5D8D5] leading-relaxed whitespace-pre-line">
+                      <p className="text-sm text-[#353836] dark:text-[#D5D8D5] leading-relaxed whitespace-pre-line break-words [overflow-wrap:anywhere]">
                         {step.description}
                       </p>
                     )}
@@ -1046,7 +1046,7 @@ export function RecipeDetailView({
                     )}
 
                     {step.note && (
-                      <p className="text-xs text-[#5C615E] dark:text-[#A4A9A5] italic">
+                      <p className="text-xs text-[#5C615E] dark:text-[#A4A9A5] italic break-words">
                         Lưu ý: {step.note}
                       </p>
                     )}
@@ -1087,11 +1087,11 @@ export function RecipeDetailView({
           )}
 
           {/* Source, Provenance & Timestamps */}
-          <section className="bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] rounded-2xl p-5 text-xs text-[#5C615E] dark:text-[#A4A9A5] space-y-2 tabular-nums">
+          <section className="bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] rounded-2xl p-5 text-xs text-[#5C615E] dark:text-[#A4A9A5] space-y-2 tabular-nums min-w-0">
             {(recipe.source.originalAuthor ||
               recipe.source.originalTitle ||
               recipe.source.sourceUrl) && (
-              <p>
+              <p className="break-words [overflow-wrap:anywhere]">
                 Nguồn:{' '}
                 {[
                   recipe.source.originalTitle,
@@ -1103,7 +1103,7 @@ export function RecipeDetailView({
               </p>
             )}
             {imageAttributions.length > 0 && (
-              <div className="pt-1 border-t border-[#F0EFEA] dark:border-[#242826] space-y-1">
+              <div className="pt-1 border-t border-[#F0EFEA] dark:border-[#242826] space-y-1 min-w-0">
                 <p className="font-semibold text-[#1A1C1B] dark:text-[#F2F1EC]">
                   Nguồn ảnh
                 </p>
@@ -1112,7 +1112,7 @@ export function RecipeDetailView({
                     const descUrl = toSafeHttpUrl(attribution.descriptionPageUrl);
                     const licUrl = toSafeHttpUrl(attribution.licenseUrl);
                     return (
-                      <li key={imageId} className="leading-relaxed">
+                      <li key={imageId} className="leading-relaxed break-words [overflow-wrap:anywhere]">
                         <span>
                           {imageAttributions.length > 1 ? `Ảnh ${idx + 1}: ` : ''}
                           {attribution.imageTitle ? `${attribution.imageTitle} — ` : ''}
@@ -1190,14 +1190,14 @@ export function RecipeDetailView({
             <X className="w-5 h-5" />
           </button>
           <div
-            className="max-w-4xl max-h-[85vh] flex items-center justify-center"
+            className="max-w-4xl max-h-[85dvh] flex items-center justify-center"
             onClick={(e) => e.stopPropagation()}
           >
             <RecipeImageView
               imageId={fullscreenImageId}
               mainCategory={recipe.mainCategory}
               alt={recipe.vietnameseName}
-              className="max-w-full max-h-[85vh] rounded-xl object-contain"
+              className="max-w-full max-h-[85dvh] rounded-xl object-contain"
             />
           </div>
         </div>
@@ -1263,10 +1263,10 @@ function IngredientRow({
   const currentSelectValue = selectedTargetUnit || displayUnit || ing.unit;
 
   return (
-    <li className="py-2.5 space-y-1.5">
-      <div className="flex items-baseline justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-[#1A1C1B] dark:text-[#F2F1EC]">
+    <li className="py-2.5 space-y-1.5 min-w-0">
+      <div className="flex items-baseline justify-between gap-3 min-w-0">
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-medium text-[#1A1C1B] dark:text-[#F2F1EC] break-words">
             {ing.nameVi || ing.originalName || 'Nguyên liệu'}
             {ing.optional && (
               <span className="ml-1.5 text-xs font-normal text-[#5C615E] dark:text-[#A4A9A5]">
@@ -1275,7 +1275,7 @@ function IngredientRow({
             )}
           </p>
           {activeIngredientItem && (
-            <p className="text-[11px] text-[#5C615E] dark:text-[#A4A9A5] mt-0.5">
+            <p className="text-[11px] text-[#5C615E] dark:text-[#A4A9A5] mt-0.5 break-words">
               {[
                 INGREDIENT_ROLE_LABELS[activeIngredientItem.role],
                 activeIngredientItem.isStrongSeasoning ? 'Gia vị đậm' : null,
@@ -1289,7 +1289,7 @@ function IngredientRow({
             </p>
           )}
           {(ing.nameCs || ing.originalName || ing.preparationNote) && (
-            <p className="text-xs text-[#5C615E] dark:text-[#A4A9A5] mt-0.5">
+            <p className="text-xs text-[#5C615E] dark:text-[#A4A9A5] mt-0.5 break-words">
               {[
                 ing.nameCs ? `CS: ${ing.nameCs}` : null,
                 ing.originalName && ing.originalName !== ing.nameVi ? ing.originalName : null,
@@ -1321,14 +1321,14 @@ function IngredientRow({
       </div>
 
       {activeIngredientItem?.note && (
-        <p className="no-print text-[11px] text-[#5C615E] dark:text-[#A4A9A5]">
+        <p className="no-print text-[11px] text-[#5C615E] dark:text-[#A4A9A5] break-words">
           {activeIngredientItem.note}
         </p>
       )}
 
       {/* Inline per-ingredient unit converter controls when enabled */}
       {showUnitConversion && canAttemptConversion && (
-        <div className="no-print flex flex-wrap items-center gap-2 pt-0.5">
+        <div className="no-print flex flex-wrap items-center gap-2 pt-0.5 min-w-0">
           {unitInfo.requiresCupConfirmation && !isUsCupConfirmed ? (
             <div className="flex flex-wrap items-center gap-2 text-[11px] text-amber-800 dark:text-amber-300">
               <span>Đơn vị "cup" chưa rõ chuẩn:</span>
@@ -1341,12 +1341,12 @@ function IngredientRow({
               </button>
             </div>
           ) : compatibleUnits.length > 0 ? (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
               <select
                 aria-label={`Đổi đơn vị cho ${ing.nameVi || 'nguyên liệu'}`}
                 value={currentSelectValue}
                 onChange={(e) => onChangeUnit(e.target.value)}
-                className="min-h-[32px] px-2.5 py-1 rounded-lg bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs font-medium focus:outline-none focus:border-[#2F5D50]"
+                className="max-w-full min-w-0 min-h-[38px] px-2.5 py-1 rounded-lg bg-[#FAFAF8] dark:bg-[#121413] border border-[#E6E4DD] dark:border-[#2A2F2C] text-xs font-medium focus:outline-none focus:border-[#2F5D50]"
               >
                 <optgroup label="Đơn vị tương thích">
                   {compatibleUnits.map((u) => (

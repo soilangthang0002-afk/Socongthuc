@@ -97,18 +97,18 @@ export function BackupRestoreModal({
       onClick={() => !isRestoring && onClose()}
     >
       <div
-        className="w-full max-w-2xl max-h-[90vh] flex flex-col bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] rounded-2xl shadow-xl overflow-hidden"
+        className="w-full max-w-2xl max-h-[90dvh] flex flex-col bg-white dark:bg-[#1A1D1B] border border-[#E6E4DD] dark:border-[#2A2F2C] rounded-2xl shadow-xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="p-4 sm:p-5 border-b border-[#E6E4DD] dark:border-[#2A2F2C] flex items-start justify-between gap-3">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <ArchiveRestore className="w-5 h-5 text-[#2F5D50] dark:text-[#7AC4AE] shrink-0" />
-            <div>
+            <div className="min-w-0">
               <h2 id="restore-modal-title" className="text-base sm:text-lg font-semibold">
                 Khôi phục dữ liệu từ bản sao lưu ZIP
               </h2>
-              <p className="text-xs text-[#5C615E] dark:text-[#A4A9A5] truncate max-w-md">
+              <p className="text-xs text-[#5C615E] dark:text-[#A4A9A5] truncate max-w-full">
                 {fileName}
               </p>
             </div>
@@ -117,7 +117,7 @@ export function BackupRestoreModal({
             type="button"
             disabled={isRestoring}
             onClick={onClose}
-            className="min-w-[36px] min-h-[36px] rounded-xl flex items-center justify-center text-[#5C615E] hover:bg-[#F3F2EE] dark:hover:bg-[#232725] disabled:opacity-40"
+            className="min-w-[36px] min-h-[36px] rounded-xl flex items-center justify-center text-[#5C615E] hover:bg-[#F3F2EE] dark:hover:bg-[#232725] disabled:opacity-40 shrink-0"
             aria-label="Đóng"
           >
             <X className="w-4 h-4" />
@@ -125,7 +125,7 @@ export function BackupRestoreModal({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+        <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4">
           {isValidating && (
             <div className="py-10 text-center space-y-3">
               <Loader2 className="w-7 h-7 animate-spin mx-auto text-[#2F5D50] dark:text-[#7AC4AE]" />
